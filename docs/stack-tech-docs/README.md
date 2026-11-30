@@ -11,6 +11,19 @@ Ce dossier accueille les notes de veille, extraits de documentation et exemples 
 | `podman-docs/` | Podman rootless, SELinux, Compose |
 | `react-native-docs/` | Composants et performance mobile |
 
+## Récupération (dossiers non versionnés)
+
+Les sous-dossiers sont des **copies locales** de documentations officielles (≈ 97 Mo) : ils sont exclus de Git (`.gitignore`) pour garder le dépôt léger. Pour les recréer :
+
+| Dossier | Source officielle |
+| :---- | :---- |
+| `drizzle-docs/` | https://github.com/drizzle-team/drizzle-orm-docs (`src/content/docs`) |
+| `expo-docs/` | https://github.com/expo/expo (`docs/`) |
+| `harvester-docs/` | https://github.com/harvester/docs |
+| `hono-docs/` | https://github.com/honojs/website (`docs/`) |
+| `podman-docs/` | https://github.com/containers/podman (`docs/`) |
+| `react-native-docs/` | https://github.com/facebook/react-native-website (`docs/`) |
+
 ## Règles
 
 - Un fichier = une source ou un sujet précis, avec sa date de consultation.

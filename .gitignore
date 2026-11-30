@@ -13,7 +13,35 @@ node_modules/
 dist/
 web-build/
 *.tsbuildinfo
+expo-env.d.ts
+
+# Builds natifs générés (npx expo prebuild / run:ios / run:android)
+frontend/ios/
+frontend/android/
 
 # Journaux et fichiers système
 *.log
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Réglages locaux d'outils (chemins propres au poste)
+.claude/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Projet léger : données lourdes régénérables, hors Git ------------------
+# Veille externe : copies locales des documentations officielles (≈ 97 Mo).
+# Seuls le README (sources) et le script d'extraction sont versionnés.
+docs/stack-tech-docs/*/
+
+# Carte de France intégrée (Plan IGN) : régénérée par
+# docs/ATAK2026/scripts/fetch-basemap.ps1 puis pack-basemap.ps1 (≈ 47 Mo)
+docs/ATAK2026/CarteTopo/Resources/BaseMap/
+docs/ATAK2026/webapp/basemap/
+
+# Archives et artefacts de livraison
+*.zip
+*.ipa
+*.mbtiles

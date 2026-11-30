@@ -11,6 +11,8 @@ xcodegen                       # génère CarteTopo.xcodeproj à partir de proje
 open CarteTopo.xcodeproj
 ```
 
+**Carte de France intégrée (hors Git, ≈ 47 Mo) :** avant la première compilation, régénérez-la sous Windows avec `scripts\fetch-basemap.ps1` (tuiles Plan IGN, zooms 5–10, pour l'app iPhone) puis `scripts\pack-basemap.ps1` (paquets `webapp\basemap` pour la web app).
+
 Il faut Xcode 15 ou plus récent et iOS 17 minimum. Choisissez votre équipe dans *Signing & Capabilities*, puis lancez l'app sur un iPhone. Le simulateur fonctionne aussi, sans boussole.
 
 ## Écrans (correspondance maquette → code)
