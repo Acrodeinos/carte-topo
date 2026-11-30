@@ -34,7 +34,7 @@ desktop.ini
 # --- Projet léger : données lourdes régénérables, hors Git ------------------
 # Veille externe : copies locales des documentations officielles (≈ 97 Mo).
 # Seuls le README (sources) et le script d'extraction sont versionnés.
-docs/stack-tech-docs/*/
+docs/veille/*/
 
 # Carte de France intégrée (Plan IGN) : régénérée par
 # archive/ATAK2026/scripts/fetch-basemap.ps1 puis pack-basemap.ps1 (≈ 47 Mo)

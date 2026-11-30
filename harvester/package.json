@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Worker d'ingestion asynchrone et couche anti-corruption (ACL) de The Universal Stack.",
+  "description": "Worker d'ingestion asynchrone et couche anti-corruption (ACL) de Carte Topo.",
   "scripts": {
     "predev": "tsc -p ../packages/shared-db",
     "dev": "tsx watch src/index.ts",

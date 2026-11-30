@@ -1,10 +1,14 @@
-# `state/` — État global (Contextes React)
+# `state/` — état global
 
 | Fichier | Rôle |
 | :--- | :--- |
-| `settings-context.tsx` | Réglages carte (couches, coordonnées, azimuts, nord, déclinaison) persistés (`AsyncStorage`) |
-| `markers-store.ts` | Logique **pure** des repères + file hors ligne (`putLocal`, `deleteLocal`, `ack`, `mergeServer`) |
-| `markers-context.tsx` | Repères local-first : affichage immédiat, file rejouée (≤ 50 ops/passage), synchro `/api/markers` toutes les 30 s |
-| `focus-context.tsx` | Demandes de recentrage de la carte depuis n'importe quel écran |
+| `settings-context` | Réglages de carte et de mesure, persistés |
+| `markers-context` · `use-sync` | Repères local-first et déclenchement de la synchro |
+| `marker-types` · `markers-store` | Types et logique pure des repères |
+| `outbox` · `sync-engine` | Cycle de vie des opérations, envoi et réception |
+| `import-plan` | Import non destructif |
+| `tracks-context` | Traces importées (appareil seulement) |
+| `offline-context` · `use-zone-jobs` | Zones hors ligne et téléchargements |
+| `focus-context` | Recentrage de la carte et dernière vue |
 
-Conflits : une opération locale en attente n'est jamais écrasée par une lecture serveur ; le serveur arbitre ensuite par `updatedAt` (dernière écriture gagnante).
+Protocole : [`../../../docs/fonctionnalites/synchronisation.md`](../../../docs/fonctionnalites/synchronisation.md).

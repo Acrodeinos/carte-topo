@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# Lancement automatique de The Universal Stack — version Windows (PowerShell 5.1+).
+# Lancement automatique de Carte Topo — version Windows (PowerShell 5.1+).
 # Aucune option : dépendances, environnement, conteneurs et Expo sont gérés.
 # Ctrl-C arrête Expo et l'infrastructure (compose down).
 # Double-clic possible via start.cmd.

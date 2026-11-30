@@ -1,0 +1,12 @@
+# Archive
+
+Dossiers conservés **en référence**. Ils ne sont ni compilés, ni testés, ni inclus dans la CI ou les images.
+
+| Dossier | Contenu | Remplacé par |
+| :--- | :--- | :--- |
+| `ATAK2026/` | Prototype SwiftUI + web app autonome de la même carte topo | `frontend/` |
+
+Le white paper d'interface, toujours en vigueur, a été déplacé dans
+[`../docs/design/white-paper-ui.md`](../docs/design/white-paper-ui.md). Les fonds de carte intégrés
+(`Resources/BaseMap/`, `webapp/basemap/`, ≈ 47 Mo) sont hors Git et régénérables avec
+`ATAK2026/scripts/fetch-basemap.ps1` puis `pack-basemap.ps1`.

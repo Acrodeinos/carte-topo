@@ -1,6 +1,7 @@
-# `components/map/` — Carte IGN
+# `components/map/` — carte IGN
 
-- `topo-map.tsx` (iOS/Android, `@maplibre/maplibre-react-native`) et `topo-map.web.tsx` (Web, `maplibre-gl` importé à la demande pour le rendu statique) partagent les props de `map-types.ts`.
-- Tuiles raster IGN (`lib/ign-layers.ts`), emprise limitée à la France + Corse, zoom 5 → 19,5, pincer à 2 doigts.
-- `coord-strip`, `crosshair`, `map-tools` (pin / nord / France), `search-bar` (MGRS hors ligne + géocodeur IGN), `map-bottom` (fiche repère, « Ma position »), `marker-pin`.
-- MapLibre natif nécessite une build de développement (`npx expo run:ios|android` ou EAS), pas Expo Go.
+- `topo-map.tsx` (natif) et `topo-map.web.tsx` (Web) partagent les propriétés de `map-types.ts`.
+- Natif : `native-rasters` (couches IGN, repli local), `native-overlays` (grille, traces).
+- Web : `web-map-style`, `tile-protocol.web` (cache d'abord), `web-overlays`, `web-markers`.
+- Habillage : `coord-strip`, `crosshair`, `map-tools`, `search-bar`, `scale-bar`, `map-bottom`, `marker-pin`.
+- Emprise limitée à la France métropolitaine et à la Corse, zoom 5 à 19,5.

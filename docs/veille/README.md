@@ -1,12 +1,12 @@
 # Veille Technique par Technologie
 
-Ce dossier accueille les notes de veille, extraits de documentation et exemples par technologie. **Il ne remplace pas** les documents de référence du projet : la source de vérité reste [`../00_sommaire.md`](../00_sommaire.md) et [`../01_architecture_infra.md`](../01_architecture_infra.md).
+Ce dossier accueille les notes de veille, extraits de documentation et exemples par technologie. **Il ne remplace pas** la documentation du projet, dont le point d'entrée est [`../README.md`](../README.md).
 
 | Dossier | Sujet |
 | :---- | :---- |
 | `drizzle-docs/` | Drizzle ORM, migrations, PostGIS |
 | `expo-docs/` | Expo, EAS, rendu universel |
-| `harvester-docs/` | Documentation officielle **Harvester HCI (SUSE)** : virtualisation, stockage, réseau (à ne pas confondre avec notre worker `harvester/`, documenté dans [`../04_api_cache_harvester.md`](../04_api_cache_harvester.md)). |
+| `harvester-docs/` | Documentation officielle **Harvester HCI (SUSE)** : virtualisation, stockage, réseau (à ne pas confondre avec notre worker `harvester/`, documenté dans [`../harvester.md`](../harvester.md)). |
 | `hono-docs/` | Hono, middlewares, validation |
 | `podman-docs/` | Podman rootless, SELinux, Compose |
 | `react-native-docs/` | Composants et performance mobile |

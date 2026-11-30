@@ -1,15 +1,43 @@
-# Documentation — The Universal Stack (`realstack`)
+# Documentation — Carte Topo
 
-> **Point d'entrée unique :** lire [**`00_sommaire.md`**](./00_sommaire.md) pour le routage IA par chapitre (00 → 08), la carte du repo et la matrice `[IMPL]`/`[SPEC]`.
+> **Point d'entrée unique** (humains et agents). Ne charger que les pages utiles à la tâche.
+> **Maj :** 2026-11-30
 
-| Ch. | Document | Sujet |
-| :-: | :--- | :--- |
-| 00 | [00_sommaire.md](./00_sommaire.md) | Sommaire, routage IA, arborescence, commandes |
-| 01 | [01_architecture_infra.md](./01_architecture_infra.md) | Stack + versions, invariants, Compose/Podman, `start.sh`, `.env`, EAS |
-| 02 | [02_regles_ia_pieges.md](./02_regles_ia_pieges.md) | Règles obligatoires (≤100L, sécurité) + 23 anti-patterns |
-| 03 | [03_backend_db_modele.md](./03_backend_db_modele.md) | API Hono, Drizzle/PostGIS, migrations + modèle cible EAV/États/Auth |
-| 04 | [04_api_cache_harvester.md](./04_api_cache_harvester.md) | Cache/SWR/ETag/Bloom, Harvester BullMQ/Zod, ajout d'adaptateur |
-| 05 | [05_frontend_spa_offline.md](./05_frontend_spa_offline.md) | Expo Router, SPA ancrée/ScrollSpy, Zero CLS, offline, SEO |
-| 06 | [06_charte_ux_ui.md](./06_charte_ux_ui.md) | Jakob/Hick/Fitts, tokens `theme.ts`, verre empilé (≤3 cartes), tags/micro-labels, AA/senior |
-| 07 | [07_avancement_tests.md](./07_avancement_tests.md) | État réel, tests, validations, roadmap |
-| 08 | [08_protocoles_templates.md](./08_protocoles_templates.md) | Protocole "Copier et Faire Mieux" + Template Feature Doc |
+Carte Topo est une application de cartographie terrain (cartes IGN, coordonnées MGRS/UTM, repères et
+traces utilisables sans réseau), avec une API et un worker d'ingestion géographique.
+
+## Par besoin
+
+| Je veux… | Page |
+| :--- | :--- |
+| Comprendre le système et le dépôt | [architecture.md](./architecture.md) |
+| Lancer, configurer, sauvegarder, déployer, dépanner | [exploitation.md](./exploitation.md) |
+| Travailler sur l'API ou la base | [backend.md](./backend.md) |
+| Travailler sur la collecte de données | [harvester.md](./harvester.md) |
+| Travailler sur l'application (écrans, état) | [frontend.md](./frontend.md) |
+| Respecter l'interface | [design/ux-ui.md](./design/ux-ui.md) · [design/white-paper-ui.md](./design/white-paper-ui.md) |
+| **Avant d'écrire du code** : règles et pièges connus | [contribuer.md](./contribuer.md) |
+| Savoir ce qui est fait, vérifié, et ce qui reste | [suivi.md](./suivi.md) |
+
+## Par fonctionnalité
+
+| Fonctionnalité | Page |
+| :--- | :--- |
+| Repères hors ligne, synchronisation et conflits | [fonctionnalites/synchronisation.md](./fonctionnalites/synchronisation.md) |
+| Cartes téléchargées pour le hors ligne | [fonctionnalites/cartes-hors-ligne.md](./fonctionnalites/cartes-hors-ligne.md) |
+| Import / export GPX, KML, GeoJSON | [fonctionnalites/echange-de-donnees.md](./fonctionnalites/echange-de-donnees.md) |
+| Coordonnées, grille MGRS, traces et profils | [fonctionnalites/geodesie-grille-traces.md](./fonctionnalites/geodesie-grille-traces.md) |
+
+## Autres dossiers
+
+| Dossier | Statut |
+| :--- | :--- |
+| [specs/](./specs/plateforme.md) | Idées **non implémentées** héritées du socle « Universal Stack » |
+| [plans/](./plans/2026-11-30-plan-global.md) | Plans d'action et leur bilan |
+| [veille/](./veille/README.md) | Notes sur les technologies (non normatives) |
+| [../archive/](../archive/README.md) | Prototype SwiftUI / web app, en référence uniquement |
+
+## Règle de tenue à jour
+
+Dans la même session que le code : la page concernée, [suivi.md](./suivi.md), et tout piège nouveau
+dans [contribuer.md](./contribuer.md). Une page décrit **le code tel qu'il est** ; ce qui n'existe pas va dans `specs/`.

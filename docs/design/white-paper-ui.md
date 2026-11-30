@@ -3,6 +3,9 @@
 Spécification de reproduction au pixel près de la maquette (canvas Design, 7 planches, 2026-11-21).
 Destinataire : l'agent de développement. Cible : l'app SwiftUI `CarteTopo/` (et la web app `webapp/` qui suit la même charte).
 
+> **Dans ce dépôt :** l'application active est `frontend/` (Expo), qui applique cette charte (voir [ux-ui.md](./ux-ui.md)).
+> Les chemins Swift cités désignent le prototype archivé `archive/ATAK2026/CarteTopo/`.
+
 > **Règle d'or.** Toutes les mesures ci-dessous sont en **points iOS** (= px CSS de la maquette, canevas 390 × 844, iPhone 14/15). Toute couleur passe par `Theme.*`, toute police par `AppFont.*`, tout composant listé en §4 est réutilisé — **jamais de valeur hexadécimale ni de `Font.system` en dur dans un écran**.
 
 ---

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * Persistance locale JSON (couche 2 du cache client, chapitre 05).
+ * Persistance locale JSON sur l’appareil.
  * Jamais de secret ici. Lecture tolérante : une donnée corrompue renvoie la valeur par défaut.
  */
 export async function readJson<T>(key: string, fallback: T): Promise<T> {

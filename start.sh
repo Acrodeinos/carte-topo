@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Lancement automatique de The Universal Stack.
+# Lancement automatique de Carte Topo.
 # Aucune option : dépendances, environnement, conteneurs et Expo sont gérés.
 # Ctrl-C arrête Expo et l'infrastructure.
 # ==============================================================================
