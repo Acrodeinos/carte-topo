@@ -36,4 +36,5 @@ expect 202 '"status":"accepted"' -X POST "${json[@]}" -d '{"externalId":"42"}' "
 docker compose exec -T harvester node -e \
   "fetch('http://127.0.0.1:3001/health').then(r=>r.json()).then(b=>{console.log(b);process.exit(b.status==='ok'?0:1)})" \
   || die "harvester dégradé"
+docker compose exec -T harvester npx tsx tests/integration/persist.ts || die "upsert non idempotent"
 echo "✔ Pile vérifiée"

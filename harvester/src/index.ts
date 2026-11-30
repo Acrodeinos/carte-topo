@@ -1,7 +1,5 @@
 import { createServer } from 'node:http'
-import { examplePhotoAdapter } from './adapters/example-photo.adapter.js'
-import { exampleAdapter } from './adapters/example.adapter.js'
-import type { BaseAdapter } from './core/base-adapter.js'
+import { enabledAdapters } from './adapters/registry.js'
 import { checkRedisHealth, closeQueues, startWorker } from './core/queue-manager.js'
 import { checkDatabaseHealth, closeDb } from './db/client.js'
 import { redisLabel } from './config/redis.js'
@@ -16,10 +14,7 @@ function parsePort(raw: string | undefined, fallback: number): number {
   return port
 }
 
-const adapters: BaseAdapter[] = []
-if (process.env.HARVESTER_ENABLE_EXAMPLE === '1') {
-  adapters.push(exampleAdapter, examplePhotoAdapter)
-}
+const adapters = enabledAdapters()
 
 const workers = adapters.map((adapter) => startWorker(adapter))
 const port = parsePort(process.env.HARVESTER_PORT, 3001)
@@ -48,7 +43,7 @@ const server = createServer(async (request, response) => {
 server.listen(port, () => {
   console.log(`🌾 Harvester prêt sur :${port} (${adapters.length} adaptateur(s), redis ${redisLabel()})`)
   if (adapters.length === 0) {
-    console.log('ℹ️  Aucun adaptateur actif : définissez HARVESTER_ENABLE_EXAMPLE=1 pour la démo.')
+    console.log('ℹ️  Aucun adaptateur actif : HARVESTER_ENABLE_OSM=1, HARVESTER_ENABLE_DATAGOUV=1 ou HARVESTER_ENABLE_EXAMPLE=1.')
   }
 })
 
