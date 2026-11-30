@@ -83,15 +83,3 @@ export function fetchLocations(
   if (params.q?.trim()) search.set('q', params.q.trim());
   return requestJson<LocationsResponse>(`/api/locations?${search.toString()}`, { signal: params.signal });
 }
-
-export function triggerHarvest(adapter: string, externalId: string, signal?: AbortSignal) {
-  return requestJson<{ status: string; queue: string; jobId: string }>(
-    `/api/harvest/${encodeURIComponent(adapter)}`,
-    {
-      method: 'POST',
-      signal,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ externalId: externalId.trim() }),
-    }
-  );
-}

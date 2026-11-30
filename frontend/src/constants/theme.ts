@@ -3,7 +3,7 @@ import '@/global.css';
 import { Platform } from 'react-native';
 
 /**
- * Charte « Carte topo militaire » — white paper docs/ATAK2026/WHITEPAPER-UI.md §2.1.
+ * Charte « Carte topo militaire » — white paper docs/design/white-paper-ui.md §2.1.
  * Palette olive/ambre identique en clair et en sombre (l'interface est toujours foncée).
  * Les anciens noms (background, glass…) sont conservés et pointent vers les nouveaux tokens.
  */

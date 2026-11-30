@@ -1,8 +1,8 @@
 import { useFonts } from 'expo-font';
 import { DarkTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { FontFiles } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
@@ -29,14 +29,15 @@ const NavTheme = {
 export default function TabLayout() {
   // Barlow / Barlow Condensed / IBM Plex Mono ; en cas d'échec on affiche quand même (repli système).
   const [loaded, error] = useFonts(FontFiles);
-  if (!loaded && !error) return null;
+  const ready = loaded || !!error;
+  useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
+  if (!ready) return null;
 
   return (
     <ThemeProvider value={NavTheme}>
       <SettingsProvider>
         <MarkersProvider>
           <FocusProvider>
-            <AnimatedSplashOverlay />
             <AppTabs />
           </FocusProvider>
         </MarkersProvider>
