@@ -1,20 +1,21 @@
-FROM docker.io/node:20-alpine
+# Contexte de build : la racine du dépôt (workspaces npm).
+FROM docker.io/node:22-alpine
 
 WORKDIR /app
 
-# Copier les fichiers de dépendances
-COPY package*.json ./
+# Manifestes d'abord : la couche d'installation est réutilisée tant qu'ils ne changent pas.
+COPY package.json package-lock.json ./
+COPY packages/shared-db/package.json packages/shared-db/
+COPY backend/package.json backend/
+COPY harvester/package.json harvester/
+COPY docker ./docker
+RUN npm ci --workspace backend --workspace @carte-topo/shared-db --no-audit --no-fund  && sh /app/docker/deps-hash.sh > node_modules/.deps-hash
 
-# Installer les dépendances de façon reproductible et mémoriser leur empreinte
-# pour que le conteneur de développement ne réinstalle pas à chaque démarrage.
-RUN npm ci --no-audit --no-fund \
- && cat package.json package-lock.json | sha256sum | cut -d' ' -f1 > node_modules/.deps-hash
+# Schéma partagé puis code du service.
+COPY packages/shared-db packages/shared-db
+COPY backend backend
+RUN npm run build --workspace @carte-topo/shared-db
 
-# Copier le reste du code
-COPY . .
-
-# Exposer le port de l'API Hono
 EXPOSE 3000
-
-# En développement, on lance le serveur de dev
+WORKDIR /app/backend
 CMD ["npm", "run", "dev"]

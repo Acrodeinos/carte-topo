@@ -1,0 +1,18 @@
+{
+  "name": "carte-topo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/shared-db",
+    "backend",
+    "harvester"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

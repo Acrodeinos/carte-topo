@@ -1,0 +1,23 @@
+{
+  "name": "@carte-topo/shared-db",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Schéma Drizzle partagé par le backend et le harvester (source unique).",
+  "exports": {
+    ".": {
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

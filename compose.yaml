@@ -1,14 +1,22 @@
 services:
   backend:
+    # Contexte racine : les workspaces npm et le schéma partagé vivent à la racine.
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     ports:
       - "${API_PORT:-3000}:${API_PORT:-3000}"
     volumes:
-      # Le montage du code ne doit jamais masquer les dépendances installées
-      # dans l'image : un volume nommé persiste /app/node_modules.
-      - ./backend:/app:z
+      - ./backend/src:/app/backend/src:z
+      - ./backend/tsconfig.json:/app/backend/tsconfig.json:ro,z
+      - ./packages/shared-db/src:/app/packages/shared-db/src:ro,z
+      - ./packages/shared-db/tsconfig.json:/app/packages/shared-db/tsconfig.json:ro,z
+      - ./packages/shared-db/package.json:/app/packages/shared-db/package.json:ro,z
+      - ./package.json:/app/package.json:ro,z
+      - ./package-lock.json:/app/package-lock.json:ro,z
+      - ./backend/package.json:/app/backend/package.json:ro,z
+      - ./harvester/package.json:/app/harvester/package.json:ro,z
+      - ./docker:/app/docker:ro,z
       - backend_node_modules:/app/node_modules
     environment:
       - DATABASE_URL=${DATABASE_URL:-postgres://postgres:postgres_password@database:5432/universal_db}
@@ -19,7 +27,7 @@ services:
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:8081}
     # Ne réinstalle les dépendances que si le volume est vide ou obsolète,
     # puis démarre le serveur de développement.
-    command: ["sh", "/app/docker-entrypoint.sh", "npm", "run", "dev"]
+    command: ["sh", "/app/docker/entrypoint.sh", "backend", "npm", "run", "dev"]
     restart: unless-stopped
     depends_on:
       database:
@@ -34,7 +42,6 @@ services:
       start_period: 10s
 
   harvester:
-    # Contexte racine : le schéma Drizzle partagé vit dans backend/src/db.
     build:
       context: .
       dockerfile: harvester/Dockerfile
@@ -47,19 +54,18 @@ services:
       - HARVESTER_ENABLE_EXAMPLE=${HARVESTER_ENABLE_EXAMPLE:-0}
       - HARVESTER_EXAMPLE_URL=${HARVESTER_EXAMPLE_URL:-}
     volumes:
-      # Montage sélectif : monter ./harvester directement sur /app exposerait
-      # le lien symbolique local shared-db -> ../backend/src/db (invalide dans
-      # le conteneur) et ferait échouer le montage /app/shared-db sous crun.
-      - ./harvester/src:/app/src:z
-      - ./harvester/package.json:/app/package.json:ro,z
-      - ./harvester/package-lock.json:/app/package-lock.json:ro,z
-      - ./harvester/tsconfig.json:/app/tsconfig.json:ro,z
-      - ./harvester/docker-entrypoint.sh:/app/docker-entrypoint.sh:ro,z
+      - ./harvester/src:/app/harvester/src:z
+      - ./harvester/tsconfig.json:/app/harvester/tsconfig.json:ro,z
+      - ./packages/shared-db/src:/app/packages/shared-db/src:ro,z
+      - ./packages/shared-db/tsconfig.json:/app/packages/shared-db/tsconfig.json:ro,z
+      - ./packages/shared-db/package.json:/app/packages/shared-db/package.json:ro,z
+      - ./package.json:/app/package.json:ro,z
+      - ./package-lock.json:/app/package-lock.json:ro,z
+      - ./backend/package.json:/app/backend/package.json:ro,z
+      - ./harvester/package.json:/app/harvester/package.json:ro,z
+      - ./docker:/app/docker:ro,z
       - harvester_node_modules:/app/node_modules
-      # Source unique de vérité du schéma : le dossier backend est monté en
-      # lecture seule et lu par src/db/schema.ts via /app/shared-db.
-      - ./backend/src/db:/app/shared-db:ro,z
-    command: ["sh", "/app/docker-entrypoint.sh", "npm", "run", "dev"]
+    command: ["sh", "/app/docker/entrypoint.sh", "harvester", "npm", "run", "dev"]
     restart: unless-stopped
     depends_on:
       database:

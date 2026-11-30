@@ -1,7 +1,9 @@
 .git
+.github
 .expo
 data
 docs
+archive
 frontend
 database
 scripts
@@ -10,8 +12,8 @@ scripts
 **/*.tsbuildinfo
 *.dump
 *.log
-.env
-.env.*
+**/.env
+**/.env.*
 README.md
 compose.yaml
 start.sh

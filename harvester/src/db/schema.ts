@@ -1,9 +1,5 @@
 /**
- * Le schéma Drizzle n'est jamais dupliqué.
- *
- * - En local, `harvester/shared-db` pointe vers `backend/src/db`.
- * - Dans Compose, ce dossier est monté en lecture seule sur `/app/shared-db`.
- *
- * Toute évolution doit donc être faite dans `backend/src/db/schema.ts`.
+ * Le schéma Drizzle n'est jamais dupliqué : il vient du workspace
+ * `packages/shared-db`, identique en local, en CI et dans les conteneurs.
  */
-export * from '../../shared-db/schema.js'
+export * from '@carte-topo/shared-db'

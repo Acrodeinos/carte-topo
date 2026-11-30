@@ -2,13 +2,18 @@
   "name": "backend",
   "type": "module",
   "scripts": {
+    "predev": "tsc -p ../packages/shared-db",
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && mkdir -p dist/db/migrations && cp -r src/db/migrations/. dist/db/migrations/",
+    "prebuild": "tsc -p ../packages/shared-db",
+    "build": "tsc && node -e \"require('fs').cpSync('src/db/migrations','dist/db/migrations',{recursive:true})\"",
     "start": "node dist/index.js",
+    "pretypecheck": "tsc -p ../packages/shared-db",
     "typecheck": "tsc --noEmit",
+    "pretest": "tsc -p ../packages/shared-db",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "@carte-topo/shared-db": "*",
     "@hono/node-server": "^2.1.1",
     "bullmq": "^5.81.5",
     "drizzle-orm": "^0.45.4",
@@ -20,5 +25,6 @@
     "@types/node": "^26.1.1",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "private": true
 }
