@@ -16,6 +16,10 @@ const BANDS = 'CDEFGHJKLMNPQRSTUVWX';
 export function utmZone(p: LatLng): number {
   let z = Math.floor((p.longitude + 180) / 6) + 1;
   if (p.latitude >= 56 && p.latitude < 64 && p.longitude >= 3 && p.longitude < 12) z = 32;
+  // Svalbard : fuseaux 31X, 33X, 35X et 37X élargis (les fuseaux pairs n'y existent pas)
+  if (p.latitude >= 72 && p.latitude < 84 && p.longitude >= 0 && p.longitude < 42) {
+    z = p.longitude < 9 ? 31 : p.longitude < 21 ? 33 : p.longitude < 33 ? 35 : 37;
+  }
   return Math.min(Math.max(z, 1), 60);
 }
 

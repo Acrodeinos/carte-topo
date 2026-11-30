@@ -17,6 +17,9 @@ export function toMgrs(p: LatLng, digits = 5): string {
 
 /** Lit « 32U LU 77713 26200 », « 32ULU7771326200 », toute précision paire ; null si invalide. */
 export function parseMgrs(raw: string): LatLng | null {
+  // Deux groupes de chiffres séparés mais inégaux : faute de frappe, jamais une position
+  const groups = /[A-Z]\s*(\d+)\s+(\d+)\s*$/i.exec(raw.slice(0, 40));
+  if (groups && groups[1].length !== groups[2].length) return null;
   const s = raw.toUpperCase().replace(/\s+/g, '').slice(0, 20);
   const m = /^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/.exec(s);
   if (!m) return null;
@@ -42,8 +45,9 @@ export function parseMgrs(raw: string): LatLng | null {
 export function parseCoordinate(raw: string): LatLng | null {
   const mgrs = parseMgrs(raw);
   if (mgrs) return mgrs;
-  const parts = raw.replace(';', ',').split(',').map((p) => Number(p.trim()));
-  if (parts.length === 2 && parts.every(Number.isFinite) && Math.abs(parts[0]) <= 90 && Math.abs(parts[1]) <= 180) {
+  const text = raw.replace(';', ',').split(',').map((p) => p.trim());
+  const parts = text.map(Number);
+  if (parts.length === 2 && text.every(Boolean) && parts.every(Number.isFinite) && Math.abs(parts[0]) <= 90 && Math.abs(parts[1]) <= 180) {
     return { latitude: parts[0], longitude: parts[1] };
   }
   return null;
