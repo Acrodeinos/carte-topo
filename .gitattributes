@@ -1,0 +1,7 @@
+# Les scripts shell tournent dans des conteneurs Linux : fins de ligne LF obligatoires,
+# même après un clone sous Windows (sinon « /bin/sh^M: not found »).
+*.sh   text eol=lf
+compose.yaml text eol=lf
+# Scripts Windows
+*.ps1  text eol=crlf
+*.cmd  text eol=crlf

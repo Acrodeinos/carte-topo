@@ -1,0 +1,93 @@
+# Compile l'app iPhone sur un Mac de GitHub (gratuit pour un dépôt public, quota mensuel sinon)
+# et produit CarteTopo.ipa, à récupérer dans l'onglet « Actions » › dernière exécution › Artifacts.
+#
+# Sans secrets : .ipa NON signée, à installer avec SideStore / AltStore (identifiant Apple gratuit,
+#                à re-signer tous les 7 jours — c'est une règle d'Apple).
+# Avec un compte Apple Developer (99 €/an) : ajoutez les secrets décrits dans INSTALLER-IPHONE.md
+#                pour obtenir une .ipa signée qui reste installée (1 an en Ad Hoc, ou via TestFlight).
+name: App iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      HAS_SIGNING: ${{ secrets.P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Outils
+        run: brew install xcodegen
+
+      - name: Polices de la maquette
+        run: sh scripts/fetch-fonts.sh || echo "polices non récupérées, repli sur SF Pro"
+
+      - name: Projet Xcode
+        run: xcodegen
+
+      - name: Compilation (non signée)
+        run: |
+          xcodebuild -project CarteTopo.xcodeproj -scheme CarteTopo \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Paquet .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/CarteTopo.app out/Payload/
+          cd out && zip -qry CarteTopo-non-signee.ipa Payload
+          ls -lh CarteTopo-non-signee.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarteTopo-ipa
+          path: out/CarteTopo-non-signee.ipa
+          retention-days: 30
+
+      # --- Variante signée (compte Apple Developer payant) ---------------------------------
+      - name: Signature Ad Hoc
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.PROFILE_BASE64 }}
+          PROFILE_NAME: ${{ secrets.PROFILE_NAME }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          KC=$RUNNER_TEMP/build.keychain; KP=$(uuidgen)
+          security create-keychain -p "$KP" "$KC"; security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          echo "$P12_BASE64" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security list-keychains -d user -s "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KP" "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/carte.mobileprovision
+          xcodebuild -project CarteTopo.xcodeproj -scheme CarteTopo -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath out/CarteTopo.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" archive
+          cat > out/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>release-testing</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>fr.cartetopo.app</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath out/CarteTopo.xcarchive -exportOptionsPlist out/export.plist -exportPath out/signee
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('out/signee/*.ipa') != '' }}
+        with:
+          name: CarteTopo-ipa-signee
+          path: out/signee/*.ipa
