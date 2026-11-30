@@ -35,7 +35,8 @@ traces utilisables sans réseau), avec une API et un worker d'ingestion géograp
 | [specs/](./specs/plateforme.md) | Idées **non implémentées** héritées du socle « Universal Stack » |
 | [plans/](./plans/2026-11-30-plan-global.md) | Plans d'action et leur bilan |
 | [veille/](./veille/README.md) | Notes sur les technologies (non normatives) |
-| [../archive/](../archive/README.md) | Prototype SwiftUI / web app, en référence uniquement |
+| [../archive/](../archive/README.md) | Prototype SwiftUI, en référence uniquement |
+| [ATAK2026/](./ATAK2026/README.md) | Web app du prototype, **publiée** par GitHub Pages : ne pas déplacer |
 
 ## Règle de tenue à jour
 

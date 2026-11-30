@@ -1,5 +1,5 @@
 ﻿# Usage : .\pack-basemap.ps1   (après fetch-basemap.ps1 ; produit webapp\basemap pour la web app)
-param([string]$TilesDir = (Join-Path $PSScriptRoot '..\CarteTopo\Resources\BaseMap\plan'), [string]$OutDir = (Join-Path $PSScriptRoot '..\webapp\basemap'))
+param([string]$TilesDir = (Join-Path $PSScriptRoot '..\CarteTopo\Resources\BaseMap\plan'), [string]$OutDir = (Join-Path $PSScriptRoot '..\..\..\docs\ATAK2026\webapp\basemap'))
 # Regroupe les tuiles z/x/y.jpg en 2 fichiers binaires + un index JSON (clé "z/x/y" -> [début, longueur]).
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $packs = @(@{ name = 'france-z5-9.bin'; zooms = 5..9 }, @{ name = 'france-z10.bin'; zooms = @(10) })

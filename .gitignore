@@ -39,7 +39,7 @@ docs/veille/*/
 # Carte de France intégrée (Plan IGN) : régénérée par
 # archive/ATAK2026/scripts/fetch-basemap.ps1 puis pack-basemap.ps1 (≈ 47 Mo)
 archive/ATAK2026/CarteTopo/Resources/BaseMap/
-archive/ATAK2026/webapp/basemap/
+docs/ATAK2026/webapp/basemap/
 
 # Archives et artefacts de livraison
 *.zip

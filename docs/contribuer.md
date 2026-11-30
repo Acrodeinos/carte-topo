@@ -46,6 +46,7 @@
 | 19 | `.ps1` sans BOM : accents cassés sous PowerShell 5.1 ; `.sh` en CRLF | BOM pour `.ps1`, LF pour `.sh` |
 | 20 | URL fournie par un tiers appelée telle quelle (SSRF) | `isPublicHttpsUrl`, y compris après redirection |
 | 21 | Documentation qui décrit le souhaité comme existant | Existant ici, projets dans `specs/` |
+| 22 | Déplacer des fichiers publiés par GitHub Pages (`docs/ATAK2026/webapp/`) | Vérifier les adresses publiées avant tout déplacement |
 
 ## 3. Évaluer une amélioration (« copier et faire mieux »)
 

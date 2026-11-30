@@ -52,6 +52,7 @@ qu'à synchroniser les repères et à stocker les données collectées.
 ├── database/               # Notes de sauvegarde (données dans ./data, hors Git)
 ├── docs/
 └── archive/                # Prototype ATAK2026 (non compilé, non testé)
+                            # Sa web app publiée reste dans docs/ATAK2026/
 ```
 
 ## 4. Invariants
