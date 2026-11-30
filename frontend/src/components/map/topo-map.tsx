@@ -1,12 +1,13 @@
 import {
-  Camera, MapView, MarkerView, RasterLayer, RasterSource, UserLocation, type CameraRef,
+  Camera, MapView, MarkerView, UserLocation, type CameraRef,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { FRANCE_BOUNDS, LAYERS, tileUrl } from '@/lib/ign-layers';
-import { localTileTemplate } from '@/lib/offline/tile-store';
+import { FRANCE_BOUNDS } from '@/lib/ign-layers';
 import { MarkerPin } from './marker-pin';
+import { NativeOverlays } from './native-overlays';
+import { NativeRasters } from './native-rasters';
 import { MAX_ZOOM, MIN_ZOOM, metersPerPixel, type TopoMapProps } from './map-types';
 
 /** Style vide : seules les couches IGN (raster) sont affichées, rien ne dépend d'un autre fournisseur. */
@@ -24,7 +25,6 @@ type Feature = {
 export function TopoMap(props: TopoMapProps) {
   const camera = useRef<CameraRef>(null);
   const [w, s, e, n] = FRANCE_BOUNDS;
-  const bottomToTop = [...props.layers].reverse().filter((l) => l.on && l.opacity > 0);
 
   useEffect(() => {
     if (!props.focus) return;
@@ -78,19 +78,8 @@ export function TopoMap(props: TopoMapProps) {
         maxZoomLevel={MAX_ZOOM}
         maxBounds={{ sw: [w, s], ne: [e, n] }}
       />
-      {bottomToTop.map((l) => {
-        const def = LAYERS.find((d) => d.id === l.id)!;
-        // Hors ligne : fichiers locaux, agrandis au-delà du dernier niveau téléchargé
-        const localMax = props.offline?.[l.id];
-        const local = localMax !== undefined && localTileTemplate ? localTileTemplate(l.id) : null;
-        const key = `ign-${l.id}${local ? '-local' : ''}`;
-        return (
-          <RasterSource key={key} id={key} tileUrlTemplates={[local ?? tileUrl(def)]} tileSize={256}
-            minZoomLevel={def.minZoom} maxZoomLevel={local ? localMax : def.maxZoom}>
-            <RasterLayer id={`${key}-layer`} style={{ rasterOpacity: l.opacity }} />
-          </RasterSource>
-        );
-      })}
+      <NativeRasters layers={props.layers} offline={props.offline} />
+      <NativeOverlays {...props.overlays} />
       {props.user ? <UserLocation visible /> : null}
       {props.markers.map((m) => (
         <MarkerView key={m.id} coordinate={[m.longitude, m.latitude]} anchor={{ x: 0, y: 0.5 }}>

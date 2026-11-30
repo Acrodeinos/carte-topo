@@ -13,9 +13,10 @@ import { TopoMap } from '@/components/map/topo-map';
 import { MarkerEditor } from '@/components/markers/marker-editor';
 import { SyncBadge } from '@/components/markers/sync-badge';
 import { BottomTabInset, Layout } from '@/constants/theme';
+import { useLocate } from '@/hooks/use-locate';
+import { useMapOverlays } from '@/hooks/use-map-overlays';
 import { useOfflineTiles } from '@/hooks/use-offline-tiles';
 import { useTheme } from '@/hooks/use-theme';
-import { useUserLocation } from '@/hooks/use-user-location';
 import type { LatLng } from '@/lib/geo/utm';
 import { useFocus } from '@/state/focus-context';
 import { useMarkers } from '@/state/markers-context';
@@ -30,32 +31,26 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { settings, update } = useSettings();
   const { markers, save, remove } = useMarkers();
-  const { position, state: locState, request } = useUserLocation();
   const { focus, focusOn, reportView } = useFocus();
   const router = useRouter();
   const offline = useOfflineTiles();
   const [view, setView] = useState<MapView>({ center: START.center, zoom: START.zoom, bounds: null, metersPerPoint: 1, heading: 0 });
   const [marking, setMarking] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const { position, locate, notice, dismiss } = useLocate(view.zoom);
+  const overlays = useMapOverlays(view);
 
   // y 58 sous la Dynamic Island ; sur le Web la barre d'onglets est en bas (92), comme sur iPhone
   const top = Platform.OS === 'web' ? Layout.top : Math.max(insets.top, 20);
   const tabInset = Platform.OS === 'web' ? Layout.tabBar : insets.bottom + BottomTabInset;
   const newMarker = (at: LatLng) => setDraft({ m: { id: newId(), legend: '', kind: 'point', ...at }, isNew: true });
-  const locate = async () => {
-    const here = position ?? (await request());
-    if (here) focusOn({ center: here, zoom: Math.max(view.zoom, 16) });
-    else setNotice(locState === 'denied'
-      ? 'Position refusée : autorisez la localisation dans les réglages du téléphone.'
-      : 'Position indisponible pour le moment.');
-  };
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.paper }]}>
       <TopoMap
         layers={settings.layers}
         markers={settings.showMarkers ? markers : []}
+        overlays={overlays}
         initial={START}
         focus={focus}
         user={position}
@@ -79,7 +74,7 @@ export default function MapScreen() {
       </View>
       {!draft && (
         <MapBottom notice={notice} marking={marking} metersPerPoint={view.metersPerPoint} tabInset={tabInset}
-          onDismissNotice={() => setNotice(null)} onPlaceHere={() => newMarker(view.center)} onLocate={locate} />
+          onDismissNotice={dismiss} onPlaceHere={() => newMarker(view.center)} onLocate={locate} />
       )}
       {draft && (
         <View style={[styles.sheet, { bottom: tabInset }]}>

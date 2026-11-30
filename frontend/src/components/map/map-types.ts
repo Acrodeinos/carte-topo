@@ -2,6 +2,7 @@ import type { LatLng } from '@/lib/geo/utm';
 import type { LayerId, LayerSetting } from '@/lib/ign-layers';
 import type { Bounds } from '@/lib/offline/tile-calculator';
 import type { Marker } from '@/state/markers-store';
+import type { MapOverlays } from './overlay-style';
 
 /** Vue courante de la carte, remontée à chaque déplacement. */
 export interface MapView {
@@ -28,6 +29,8 @@ export interface FocusRequest {
 export interface TopoMapProps {
   layers: LayerSetting[];
   markers: Marker[];
+  /** Grille MGRS et traces. */
+  overlays: MapOverlays;
   initial: { center: LatLng; zoom: number };
   focus?: FocusRequest | null;
   user?: LatLng | null;

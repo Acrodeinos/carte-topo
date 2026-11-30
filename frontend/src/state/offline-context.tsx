@@ -1,14 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { LAYERS } from '@/lib/ign-layers';
-import { downloadTiles } from '@/lib/offline/download';
-import { fetchTile } from '@/lib/offline/fetch-tile';
 import { tileStore } from '@/lib/offline/tile-store';
-import { planZone, purgeZone, QUOTA_BYTES, usedBytes, zoneTiles, type Zone, type ZoneRequest } from '@/lib/offline/zones';
+import { planZone, purgeZone, usedBytes, type Zone, type ZoneRequest } from '@/lib/offline/zones';
 import { readJson, StorageKeys, writeJson } from '@/lib/storage';
 import { newId } from './markers-store';
+import { useZoneJobs } from './use-zone-jobs';
 
-/** Zones hors ligne : un téléchargement à la fois par zone, pause, reprise et purge. */
+/** Zones hors ligne : liste persistée, téléchargement, pause, reprise et purge. */
 interface OfflineValue {
   zones: Zone[];
   start: (name: string, request: ZoneRequest) => void;
@@ -22,8 +21,6 @@ const OfflineContext = createContext<OfflineValue | null>(null);
 export function OfflineProvider({ children }: PropsWithChildren) {
   const [zones, setZones] = useState<Zone[]>([]);
   const ref = useRef(zones);
-  /** Téléchargements en cours, un par zone. */
-  const jobs = useRef(new Map<string, { stopped: boolean; done?: Promise<void> }>());
 
   const commit = useCallback((next: Zone[], persist = true) => {
     ref.current = next;
@@ -32,34 +29,7 @@ export function OfflineProvider({ children }: PropsWithChildren) {
   }, []);
   const patch = useCallback((id: string, change: Partial<Zone>, persist = true) =>
     commit(ref.current.map((z) => (z.id === id ? { ...z, ...change } : z)), persist), [commit]);
-
-  const run = useCallback((zone: Zone) => {
-    const previous = jobs.current.get(zone.id);
-    if (previous && !previous.stopped) return;
-    const job: { stopped: boolean; done?: Promise<void> } = { stopped: false };
-    jobs.current.set(zone.id, job);
-    patch(zone.id, { status: 'downloading' });
-    job.done = (async () => {
-      await previous?.done;
-      // Les tuiles déjà présentes sont sautées : les octets s'ajoutent au total précédent
-      const before = ref.current.find((z) => z.id === zone.id)?.bytes ?? 0;
-      try {
-        const result = await downloadTiles({
-          tiles: zoneTiles(zone, LAYERS), store: tileStore, fetchTile,
-          quota: QUOTA_BYTES - usedBytes(ref.current),
-          stopped: () => job.stopped,
-          onProgress: ({ done, failed, bytes }) => {
-            if (!job.stopped) patch(zone.id, { done, failed, bytes: before + bytes }, done % 25 === 0);
-          },
-        });
-        if (jobs.current.get(zone.id) === job) patch(zone.id, { ...result, bytes: before + result.bytes });
-      } catch {
-        patch(zone.id, { status: 'interrupted' });
-      } finally {
-        job.stopped = true;
-      }
-    })();
-  }, [patch]);
+  const { run, stop } = useZoneJobs(ref, patch);
 
   useEffect(() => {
     void readJson<Zone[]>(StorageKeys.zones, []).then((saved) => {
@@ -79,11 +49,6 @@ export function OfflineProvider({ children }: PropsWithChildren) {
     run(zone);
   }, [commit, run]);
 
-  const stop = useCallback((id: string) => {
-    const job = jobs.current.get(id);
-    if (job) job.stopped = true;
-    return job?.done;
-  }, []);
   const pause = useCallback((id: string) => { void stop(id); patch(id, { status: 'paused' }); }, [stop, patch]);
   const resume = useCallback((id: string) => {
     const zone = ref.current.find((z) => z.id === id);

@@ -1,13 +1,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
+import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 
 import { FRANCE_BOUNDS } from '@/lib/ign-layers';
-import { KIND_GLYPH } from './marker-pin';
 import { MAX_ZOOM, MIN_ZOOM, metersPerPixel, type TopoMapProps } from './map-types';
 import { registerTileProtocol } from './tile-protocol.web';
 import { buildWebStyle } from './web-map-style';
+import { addWebMarkers } from './web-markers';
+import { syncWebOverlays } from './web-overlays';
 
 type Ml = typeof import('maplibre-gl');
 
@@ -64,26 +65,15 @@ export function TopoMap(props: TopoMapProps) {
     });
   }, [props.layers, ready]);
 
-  // Repères : éléments HTML (légende lisible, clic = fiche), texte injecté via textContent
   useEffect(() => {
     const m = map.current, ml = lib.current;
     if (!ready || !m || !ml) return;
-    const pins: MlMarker[] = props.markers.map((mk) => {
-      const el = document.createElement('button');
-      el.className = 'ct-pin';
-      el.setAttribute('aria-label', `Repère ${mk.legend}`);
-      const sq = document.createElement('span');
-      sq.className = `ct-sq ct-${mk.kind}`;
-      sq.textContent = KIND_GLYPH[mk.kind];
-      const tx = document.createElement('span');
-      tx.className = 'ct-tx';
-      tx.textContent = mk.legend;
-      el.append(sq, tx);
-      el.addEventListener('click', (ev) => { ev.stopPropagation(); cb.current.onMarkerPress?.(mk); });
-      return new ml.Marker({ element: el, anchor: 'left' }).setLngLat([mk.longitude, mk.latitude]).addTo(m);
-    });
-    return () => pins.forEach((p) => p.remove());
+    return addWebMarkers(ml, m, props.markers, (mk) => cb.current.onMarkerPress?.(mk));
   }, [props.markers, ready]);
+
+  useEffect(() => {
+    if (ready && map.current) syncWebOverlays(map.current, props.overlays);
+  }, [props.overlays, ready]);
 
   useEffect(() => {
     const f = props.focus;

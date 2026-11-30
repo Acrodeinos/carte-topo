@@ -9,7 +9,7 @@ export function TopoToggle({ value, onChange, label }: { value: boolean; onChang
   const theme = useTheme();
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityLabel={label}
-      accessibilityState={{ checked: value }} hitSlop={6}
+      accessibilityState={{ checked: value }} aria-checked={value} hitSlop={6}
       style={[styles.track, { backgroundColor: value ? theme.accent : theme.stroke }]}>
       <View style={[styles.knob, { left: value ? 23 : 3, backgroundColor: value ? theme.bg : theme.muted }]} />
     </Pressable>

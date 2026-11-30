@@ -14,6 +14,10 @@ export interface MapSettings {
   /** Déclinaison magnétique saisie (°, est positif). */
   declination: number;
   showMarkers: boolean;
+  showGrid: boolean;
+  showTracks: boolean;
+  /** Opacité de la grille et des traces (0 à 1). */
+  overlayOpacity: number;
 }
 
 const DEFAULTS: MapSettings = {
@@ -23,6 +27,9 @@ const DEFAULTS: MapSettings = {
   northRef: 'true',
   declination: 2,
   showMarkers: true,
+  showGrid: false,
+  showTracks: true,
+  overlayOpacity: 0.75,
 };
 
 interface SettingsValue {

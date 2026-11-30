@@ -1,6 +1,7 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { LayerCard } from '@/components/settings/layer-card';
+import { OverlaySettings } from '@/components/settings/overlay-settings';
 import { ScreenFrame } from '@/components/settings/screen-frame';
 import { Note, Row, Section } from '@/components/settings/section';
 import { SegmentedBar } from '@/components/ui/controls';
@@ -35,6 +36,7 @@ export default function LayersScreen() {
         <SectionLabel text="Couches superposées · du haut vers le bas" />
         {settings.layers.map((l) => <LayerCard key={l.id} setting={l} onChange={(p) => setLayer(l.id, p)} />)}
       </View>
+      <OverlaySettings />
       <View style={styles.block}>
         <SectionLabel text="Coordonnées" />
         <SegmentedBar options={COORD_FORMATS} value={settings.coordFormat} label={(f) => COORD_LABELS[f]}
