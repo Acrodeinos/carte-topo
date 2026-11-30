@@ -48,6 +48,8 @@ export const markers = pgTable(
     kind: text('kind').notNull().default('point'),
     latitude: doublePrecision('latitude').notNull(),
     longitude: doublePrecision('longitude').notNull(),
+    altitude: doublePrecision('altitude'),
+    description: text('description'),
     geom: geometry('geom', { type: 'point', srid: 4326 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

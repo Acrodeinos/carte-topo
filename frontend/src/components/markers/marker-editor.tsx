@@ -37,6 +37,11 @@ export function MarkerEditor({ draft, isNew, format, onSave, onDelete, onClose }
         <Text style={[condensed(22, 'bold', 0.5), { color: theme.text }]}>{isNew ? 'Nouveau repère' : 'Repère'}</Text>
         <Text style={[mono(12), { color: theme.accent }]}>{formatCoord(draft, format)}</Text>
       </View>
+      {(draft.description || draft.altitude !== undefined) && (
+        <Text numberOfLines={3} style={[body(14), { color: theme.textSoft }]}>
+          {[draft.altitude !== undefined && `Alt. ${Math.round(draft.altitude)} m`, draft.description].filter(Boolean).join(' · ')}
+        </Text>
+      )}
       <SectionLabel text="Légende" />
       <TextInput
         value={legend}

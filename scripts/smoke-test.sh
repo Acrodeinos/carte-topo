@@ -17,7 +17,7 @@ expect() {
   echo "✔ $code $needle"
 }
 put() { # put <légende> <updatedAt>
-  printf '{"legend":"%s","kind":"rdv","latitude":48.07734,"longitude":7.3582,"updatedAt":"%s"}' "$1" "$2"
+  printf '{"legend":"%s","kind":"rdv","altitude":187.25,"description":"smoke","latitude":48.07734,"longitude":7.3582,"updatedAt":"%s"}' "$1" "$2"
 }
 json=(-H 'content-type: application/json')
 

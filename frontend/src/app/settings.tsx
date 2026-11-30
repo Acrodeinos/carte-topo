@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { MarkerList } from '@/components/markers/marker-list';
+import { TransferPanel } from '@/components/markers/transfer-panel';
 import { ScreenFrame } from '@/components/settings/screen-frame';
 import { Row, Section } from '@/components/settings/section';
 import { TagButton } from '@/components/ui/buttons';
@@ -30,6 +31,9 @@ export default function SettingsScreen() {
           focusOn({ center: m, zoom: 17 });
           router.navigate('/');
         }} />
+      </Section>
+      <Section title="Importer · exporter">
+        <TransferPanel />
       </Section>
       <Section title="Carte">
         <Row title="Afficher les repères" sub={`${markers.length} repère(s)`} right={

@@ -45,6 +45,18 @@ describe('API repères', () => {
     assert.equal((await put(app, ID, { legend: 'x', latitude: 95, longitude: 0, updatedAt: '2026-01-01' })).status, 400)
   })
 
+  it('conserve altitude et description, et borne leurs valeurs', async () => {
+    const cap: Parameters<typeof fakeDeps>[0] = {}
+    const app = createApp({ markers: fakeDeps(cap) })
+    const body = { legend: 'x', latitude: 1, longitude: 1, updatedAt: '2026-01-01' }
+    assert.equal((await put(app, ID, { ...body, altitude: 187.25, description: ' note ' })).status, 200)
+    assert.deepEqual([cap.input?.altitude, cap.input?.description], [187.25, 'note'])
+    await put(app, ID, body)
+    assert.deepEqual([cap.input?.altitude, cap.input?.description], [null, null])
+    assert.equal((await put(app, ID, { ...body, altitude: 1e9 })).status, 400)
+    assert.equal((await put(app, ID, { ...body, description: 'a'.repeat(2001) })).status, 400)
+  })
+
   it('plafonne un horodatage client dans le futur (horloge déréglée)', async () => {
     const cap: Parameters<typeof fakeDeps>[0] = {}
     const app = createApp({ markers: fakeDeps(cap) })

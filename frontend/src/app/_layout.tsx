@@ -9,6 +9,7 @@ import { Colors } from '@/constants/theme';
 import { FocusProvider } from '@/state/focus-context';
 import { MarkersProvider } from '@/state/markers-context';
 import { SettingsProvider } from '@/state/settings-context';
+import { TracksProvider } from '@/state/tracks-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,9 +38,11 @@ export default function TabLayout() {
     <ThemeProvider value={NavTheme}>
       <SettingsProvider>
         <MarkersProvider>
-          <FocusProvider>
-            <AppTabs />
-          </FocusProvider>
+          <TracksProvider>
+            <FocusProvider>
+              <AppTabs />
+            </FocusProvider>
+          </TracksProvider>
         </MarkersProvider>
       </SettingsProvider>
     </ThemeProvider>

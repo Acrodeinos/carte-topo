@@ -11,6 +11,9 @@ export interface Marker {
   kind: MarkerKind;
   latitude: number;
   longitude: number;
+  /** Mètres. */
+  altitude?: number;
+  description?: string;
   /** ISO 8601 — sert d'arbitre « dernière écriture gagnante » côté serveur. */
   updatedAt: string;
 }
@@ -58,7 +61,20 @@ export function ack(state: MarkersState, op: OutboxOp): MarkersState {
   return { ...state, outbox: state.outbox.filter((o) => !(o.id === op.id && o.at === op.at)) };
 }
 
-export interface ServerMarker extends Marker { deletedAt: string | null }
+/** Le serveur renvoie `null` pour les champs absents. */
+export interface ServerMarker extends Omit<Marker, 'altitude' | 'description'> {
+  altitude?: number | null;
+  description?: string | null;
+  deletedAt: string | null;
+}
+
+export function fromServer({ id, legend, kind, latitude, longitude, altitude, description, updatedAt }: ServerMarker): Marker {
+  return {
+    id, legend, kind, latitude, longitude, updatedAt,
+    ...(altitude == null ? {} : { altitude }),
+    ...(description == null ? {} : { description }),
+  };
+}
 
 /**
  * Fusionne les changements serveur. Un repère avec une opération locale en attente
@@ -70,7 +86,7 @@ export function mergeServer(state: MarkersState, items: ServerMarker[]): Markers
   for (const it of items) {
     if (pending.has(it.id)) continue;
     if (it.deletedAt) delete markers[it.id];
-    else markers[it.id] = { id: it.id, legend: it.legend, kind: it.kind, latitude: it.latitude, longitude: it.longitude, updatedAt: it.updatedAt };
+    else markers[it.id] = fromServer(it);
   }
   return { ...state, markers };
 }

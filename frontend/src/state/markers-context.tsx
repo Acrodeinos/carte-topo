@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { fetchMarkersSince, putMarker, removeMarker } from '@/lib/markers-api';
+import type { TransferPoint } from '@/lib/geo/transfer-types';
 import { readJson, StorageKeys, writeJson } from '@/lib/storage';
+import { applyImport } from './import-plan';
 import { ack, deleteLocal, markerList, mergeServer, putLocal, type Marker, type MarkersState } from './markers-store';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline';
@@ -13,6 +15,7 @@ interface MarkersValue {
   save: (m: Omit<Marker, 'updatedAt'>) => void;
   remove: (id: string) => void;
   syncNow: () => void;
+  importPoints: (points: TransferPoint[]) => { added: number; updated: number; kept: number };
 }
 
 const MarkersContext = createContext<MarkersValue | null>(null);
@@ -76,9 +79,16 @@ export function MarkersProvider({ children }: PropsWithChildren) {
   const save = useCallback((m: Omit<Marker, 'updatedAt'>) => { commit(putLocal(ref.current, m)); void sync(); }, [commit, sync]);
   const remove = useCallback((id: string) => { commit(deleteLocal(ref.current, id)); void sync(); }, [commit, sync]);
 
+  const importPoints = useCallback((points: TransferPoint[]) => {
+    const { state: next, ...counts } = applyImport(ref.current, points);
+    commit(next);
+    void sync();
+    return counts;
+  }, [commit, sync]);
+
   const value = useMemo<MarkersValue>(() => ({
-    markers: markerList(state), pending: state.outbox.length, status, save, remove, syncNow: () => void sync(),
-  }), [state, status, save, remove, sync]);
+    markers: markerList(state), pending: state.outbox.length, status, save, remove, importPoints, syncNow: () => void sync(),
+  }), [state, status, save, remove, importPoints, sync]);
 
   return <MarkersContext.Provider value={value}>{children}</MarkersContext.Provider>;
 }

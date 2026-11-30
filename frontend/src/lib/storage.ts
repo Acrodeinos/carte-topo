@@ -27,4 +27,5 @@ export const StorageKeys = {
   markers: 'cartetopo.markers.v1',
   outbox: 'cartetopo.outbox.v1',
   lastSync: 'cartetopo.lastSync.v1',
+  tracks: 'cartetopo.tracks.v1',
 } as const;

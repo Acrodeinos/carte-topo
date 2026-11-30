@@ -23,6 +23,8 @@ const MarkerBody = z.object({
   kind: Kind.default('point'),
   latitude: z.number().finite().min(-90).max(90),
   longitude: z.number().finite().min(-180).max(180),
+  altitude: z.number().min(-12_000).max(100_000).nullish().transform((v) => v ?? null),
+  description: z.string().trim().max(2000).nullish().transform((v) => v || null),
   updatedAt: z.coerce.date(),
 })
 

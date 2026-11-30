@@ -10,7 +10,7 @@ export function fetchMarkersSince(since: string | null, signal?: AbortSignal) {
 }
 
 export function putMarker(m: Marker, signal?: AbortSignal) {
-  const body = { legend: m.legend, kind: m.kind, latitude: m.latitude, longitude: m.longitude, updatedAt: m.updatedAt };
+  const { id: _id, ...body } = m;
   return requestJson<{ item: ServerMarker }>(`/api/markers/${encodeURIComponent(m.id)}`, {
     method: 'PUT',
     signal,

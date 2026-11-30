@@ -10,6 +10,8 @@ export interface MarkerInput {
   kind: MarkerKind
   latitude: number
   longitude: number
+  altitude?: number | null
+  description?: string | null
   /** Horodatage de la modification côté appareil (dernière écriture gagnante). */
   updatedAt: Date
 }
@@ -28,6 +30,8 @@ const columns = {
   kind: markers.kind,
   latitude: markers.latitude,
   longitude: markers.longitude,
+  altitude: markers.altitude,
+  description: markers.description,
   updatedAt: markers.updatedAt,
   deletedAt: markers.deletedAt,
 }
@@ -66,6 +70,8 @@ export async function upsertMarker(m: MarkerInput) {
         kind: sql`excluded.kind`,
         latitude: sql`excluded.latitude`,
         longitude: sql`excluded.longitude`,
+        altitude: sql`excluded.altitude`,
+        description: sql`excluded.description`,
         geom: sql`excluded.geom`,
         updatedAt: sql`excluded.updated_at`,
         deletedAt: sql`NULL`,
