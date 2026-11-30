@@ -14,6 +14,8 @@ const STEPS = [0.25, 0.5, 0.75, 1];
 export function LayerCard({ setting, onChange }: { setting: LayerSetting; onChange: (p: Partial<LayerSetting>) => void }) {
   const theme = useTheme();
   const def = layerDef(setting.id);
+  // Valeurs par défaut hors paliers (ex. relief 35 %) : on met en évidence le palier le plus proche
+  const nearest = STEPS.reduce((a, b) => (Math.abs(b - setting.opacity) < Math.abs(a - setting.opacity) ? b : a));
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.glassBorder }]}>
       <View style={styles.row}>
@@ -32,7 +34,7 @@ export function LayerCard({ setting, onChange }: { setting: LayerSetting; onChan
       <View style={styles.row}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.micro}>OPACITÉ</ThemedText>
         {STEPS.map((v) => {
-          const sel = setting.on && Math.abs(setting.opacity - v) < 0.01;
+          const sel = setting.on && v === nearest;
           return (
             <Pressable key={v} onPress={() => onChange({ opacity: v, on: true })} accessibilityRole="button"
               accessibilityState={{ selected: sel }} accessibilityLabel={`Opacité ${v * 100} %`}

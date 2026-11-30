@@ -16,8 +16,8 @@ export function SyncBadge() {
 
   const offline = status === 'offline';
   const text = offline
-    ? `Hors ligne · ${pending} modification(s) en attente, envoyée(s) au retour du réseau`
-    : `Synchronisation des repères…`;
+    ? pending > 0 ? `Hors ligne · ${pending} en attente d'envoi` : 'Hors ligne · repères gardés sur l’appareil'
+    : 'Synchronisation des repères…';
   return (
     <Pressable
       onPress={syncNow}

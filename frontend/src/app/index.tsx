@@ -65,7 +65,7 @@ export default function MapScreen() {
           onCycle={(f) => update({ coordFormat: f })} />
         <SyncBadge />
       </View>
-      <View style={[styles.tools, { top: topInset + 150 }]}>
+      <View style={[styles.tools, { top: topInset + 196 }]}>
         <MapTools marking={marking} heading={view.heading} onToggleMark={() => setMarking((v) => !v)}
           onNorth={() => focusOn({ center: view.center, resetNorth: true })}
           onFrance={() => focusOn({ center: { latitude: 46.6, longitude: 2.4 }, zoom: 5.2 })} />

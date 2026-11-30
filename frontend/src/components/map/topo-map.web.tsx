@@ -3,9 +3,10 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 
-import { FRANCE_BOUNDS, LAYERS, tileUrl } from '@/lib/ign-layers';
+import { FRANCE_BOUNDS } from '@/lib/ign-layers';
 import { KIND_GLYPH } from './marker-pin';
 import { MAX_ZOOM, MIN_ZOOM, metersPerPixel, type TopoMapProps } from './map-types';
+import { buildWebStyle } from './web-map-style';
 
 type Ml = typeof import('maplibre-gl');
 
@@ -24,21 +25,13 @@ export function TopoMap(props: TopoMapProps) {
     import('maplibre-gl').then((ml) => {
       if (cancelled || !box.current) return;
       lib.current = ml;
-      const bottomToTop = [...LAYERS].reverse();
       const m = new ml.Map({
         container: box.current,
         center: [cb.current.initial.center.longitude, cb.current.initial.center.latitude],
         zoom: cb.current.initial.zoom, minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM,
         maxBounds: [[FRANCE_BOUNDS[0], FRANCE_BOUNDS[1]], [FRANCE_BOUNDS[2], FRANCE_BOUNDS[3]]],
         attributionControl: false,
-        style: {
-          version: 8,
-          sources: Object.fromEntries(bottomToTop.map((d) => [d.id, { type: 'raster' as const, tiles: [tileUrl(d)], tileSize: 256, minzoom: d.minZoom, maxzoom: d.maxZoom }])),
-          layers: [
-            { id: 'fond', type: 'background', paint: { 'background-color': '#eef0f4' } },
-            ...bottomToTop.map((d) => ({ id: d.id, type: 'raster' as const, source: d.id, layout: { visibility: 'none' as const } })),
-          ],
-        },
+        style: buildWebStyle(cb.current.layers),
       });
       const report = () => {
         const c = m.getCenter();
@@ -88,7 +81,12 @@ export function TopoMap(props: TopoMapProps) {
   useEffect(() => {
     const f = props.focus;
     if (!ready || !f || !map.current) return;
-    map.current.flyTo({ center: [f.center.longitude, f.center.latitude], zoom: f.zoom, bearing: f.resetNorth ? 0 : undefined, duration: 600 });
+    // Ne jamais passer de clé à undefined : maplibre interpolerait vers NaN (carte cassée)
+    map.current.flyTo({
+      center: [f.center.longitude, f.center.latitude], duration: 600,
+      ...(f.zoom !== undefined ? { zoom: f.zoom } : {}),
+      ...(f.resetNorth ? { bearing: 0 } : {}),
+    });
   }, [props.focus, ready]);
 
   return <div ref={box} style={{ position: 'absolute', inset: 0 }} />;

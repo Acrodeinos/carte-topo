@@ -24,11 +24,12 @@ export function TopoMap(props: TopoMapProps) {
 
   useEffect(() => {
     if (!props.focus) return;
+    // Seulement les valeurs définies (une clé à undefined peut fausser l'animation de caméra)
     camera.current?.setCamera({
       centerCoordinate: [props.focus.center.longitude, props.focus.center.latitude],
-      zoomLevel: props.focus.zoom,
-      heading: props.focus.resetNorth ? 0 : undefined,
       animationDuration: 600,
+      ...(props.focus.zoom !== undefined ? { zoomLevel: props.focus.zoom } : {}),
+      ...(props.focus.resetNorth ? { heading: 0 } : {}),
     });
   }, [props.focus]);
 
