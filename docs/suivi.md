@@ -34,12 +34,14 @@ Les 9 tâches du [plan global](./plans/2026-11-30-plan-global.md) sont codées.
   (sélecteur de fichier simulé) ; trace, profil, grille ; conflit détecté et résolu — contre les **vraies
   routes** du backend avec un stockage en mémoire.
 - Collecte réelle Overpass et data.gouv.fr (sans base).
+- **CI GitHub** (commit `1a5390f`, Node 22) : tous les jobs réussis, dont la pile Compose — images construites,
+  migrations sur PostGIS, repères (écriture, rejeu, suppression, `409`), file Redis, santé du worker et upsert
+  idempotent de la collecte. Pages publiées accessibles.
 
 ## 4. Non vérifié
 
 | Sujet | Comment le vérifier |
 | :--- | :--- |
-| Conteneurs et PostGIS réels | Job « pile Compose » de la CI (aucun moteur sur le poste) |
 | iOS / Android : carte, hors ligne, partage et choix de fichiers, grille | Build de développement sur appareil |
 | `start.ps1` de bout en bout | Poste Windows avec moteur de conteneurs |
 | Images `node:22` avec Podman et SELinux | `./start.sh` sous Fedora |
