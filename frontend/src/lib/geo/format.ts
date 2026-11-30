@@ -7,7 +7,7 @@ export type CoordFormat = 'MGRS' | 'UTM' | 'WGS84' | 'L93';
 export const COORD_FORMATS: CoordFormat[] = ['MGRS', 'UTM', 'WGS84', 'L93'];
 export const COORD_LABELS: Record<CoordFormat, string> = { MGRS: 'MGRS', UTM: 'UTM', WGS84: 'WGS84', L93: 'Lambert 93' };
 
-const grouped = (v: number) => Math.round(v).toLocaleString('fr-FR').replace(/ | /g, ' ');
+const grouped = (v: number) => Math.round(v).toLocaleString('fr-FR').replace(/\u202F|\u00A0/g, ' ');
 
 export function formatCoord(p: LatLng, f: CoordFormat): string {
   switch (f) {

@@ -58,7 +58,7 @@ function readGeoJson(text: string): ImportResult {
 
 export function importData(raw: string): ImportResult {
   if (raw.length > MAX_FILE_CHARS) throw new ImportError('Fichier trop volumineux (10 Mo maximum).');
-  const text = raw.replace(/^﻿/, '').trim();
+  const text = raw.replace(/^\uFEFF/, '').trim();
   let out: ImportResult;
   if (text.startsWith('{')) out = readGeoJson(text);
   else {

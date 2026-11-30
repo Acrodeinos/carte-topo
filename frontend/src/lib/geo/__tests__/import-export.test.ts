@@ -54,7 +54,7 @@ describe('import tolérant', () => {
   });
 
   it('lit un GPX tiers : préfixes, CDATA, commentaires, routes', () => {
-    const r = importData('﻿<!-- x --><g:gpx xmlns:g="u"><g:wpt lat="1" lon="2"><g:name><![CDATA[A & B]]></g:name><g:cmt>note &#233;</g:cmt></g:wpt><g:rte><g:name>R</g:name><g:rtept lat="1" lon="1"/><g:rtept lat="2" lon="2"/></g:rte></g:gpx>');
+    const r = importData('\uFEFF<!-- x --><g:gpx xmlns:g="u"><g:wpt lat="1" lon="2"><g:name><![CDATA[A & B]]></g:name><g:cmt>note &#233;</g:cmt></g:wpt><g:rte><g:name>R</g:name><g:rtept lat="1" lon="1"/><g:rtept lat="2" lon="2"/></g:rte></g:gpx>');
     assert.equal(r.markers[0].legend, 'A & B');
     assert.equal(r.markers[0].description, 'note é');
     assert.equal(r.tracks[0].name, 'R');
