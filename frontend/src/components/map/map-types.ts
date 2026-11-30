@@ -1,11 +1,14 @@
 import type { LatLng } from '@/lib/geo/utm';
-import type { LayerSetting } from '@/lib/ign-layers';
+import type { LayerId, LayerSetting } from '@/lib/ign-layers';
+import type { Bounds } from '@/lib/offline/tile-calculator';
 import type { Marker } from '@/state/markers-store';
 
 /** Vue courante de la carte, remontée à chaque déplacement. */
 export interface MapView {
   center: LatLng;
   zoom: number;
+  /** Emprise visible (null tant que la carte n’est pas prête). */
+  bounds: Bounds | null;
   /** Mètres par point écran au centre (échelle, barre d'échelle). */
   metersPerPoint: number;
   /** Cap de la caméra en degrés (0 = nord en haut). */
@@ -28,6 +31,8 @@ export interface TopoMapProps {
   initial: { center: LatLng; zoom: number };
   focus?: FocusRequest | null;
   user?: LatLng | null;
+  /** Natif hors ligne : niveaux disponibles dans les fichiers locaux (null : tuiles en ligne). */
+  offline?: Partial<Record<LayerId, number>> | null;
   onViewChange?: (view: MapView) => void;
   onLongPress?: (at: LatLng) => void;
   /** Toucher simple (mode « marquer »). */

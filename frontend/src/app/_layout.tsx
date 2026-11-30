@@ -1,13 +1,13 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import AppTabs from '@/components/app-tabs';
 import { FontFiles } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
 import { FocusProvider } from '@/state/focus-context';
 import { MarkersProvider } from '@/state/markers-context';
+import { OfflineProvider } from '@/state/offline-context';
 import { SettingsProvider } from '@/state/settings-context';
 import { TracksProvider } from '@/state/tracks-context';
 
@@ -39,9 +39,12 @@ export default function TabLayout() {
       <SettingsProvider>
         <MarkersProvider>
           <TracksProvider>
-            <FocusProvider>
-              <AppTabs />
-            </FocusProvider>
+            <OfflineProvider>
+              <FocusProvider>
+                {/* Onglets + écrans empilés (hors ligne, état du système) */}
+                <Stack screenOptions={{ headerShown: false }} />
+              </FocusProvider>
+            </OfflineProvider>
           </TracksProvider>
         </MarkersProvider>
       </SettingsProvider>

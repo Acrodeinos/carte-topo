@@ -1,6 +1,7 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-import { LAYERS, tileUrl, type LayerSetting } from '@/lib/ign-layers';
+import { LAYERS, type LayerSetting } from '@/lib/ign-layers';
+import { cachedTileTemplate } from './tile-protocol.web';
 
 /**
  * Style maplibre-gl (Web) : une source raster IGN par couche, empilées du bas vers le haut.
@@ -11,7 +12,7 @@ export function buildWebStyle(settings: LayerSetting[]): StyleSpecification {
   return {
     version: 8,
     sources: Object.fromEntries(bottomToTop.map((d) => [d.id, {
-      type: 'raster' as const, tiles: [tileUrl(d)], tileSize: 256, minzoom: d.minZoom, maxzoom: d.maxZoom,
+      type: 'raster' as const, tiles: [cachedTileTemplate(d.id)], tileSize: 256, minzoom: d.minZoom, maxzoom: d.maxZoom,
     }])),
     layers: [
       { id: 'fond', type: 'background', paint: { 'background-color': '#eef0f4' } },

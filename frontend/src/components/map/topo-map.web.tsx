@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FRANCE_BOUNDS } from '@/lib/ign-layers';
 import { KIND_GLYPH } from './marker-pin';
 import { MAX_ZOOM, MIN_ZOOM, metersPerPixel, type TopoMapProps } from './map-types';
+import { registerTileProtocol } from './tile-protocol.web';
 import { buildWebStyle } from './web-map-style';
 
 type Ml = typeof import('maplibre-gl');
@@ -25,6 +26,7 @@ export function TopoMap(props: TopoMapProps) {
     import('maplibre-gl').then((ml) => {
       if (cancelled || !box.current) return;
       lib.current = ml;
+      registerTileProtocol(ml);
       const m = new ml.Map({
         container: box.current,
         center: [cb.current.initial.center.longitude, cb.current.initial.center.latitude],
@@ -35,7 +37,12 @@ export function TopoMap(props: TopoMapProps) {
       });
       const report = () => {
         const c = m.getCenter();
-        cb.current.onViewChange?.({ center: { latitude: c.lat, longitude: c.lng }, zoom: m.getZoom(), metersPerPoint: metersPerPixel(c.lat, m.getZoom()), heading: m.getBearing() });
+        const b = m.getBounds();
+        cb.current.onViewChange?.({
+          center: { latitude: c.lat, longitude: c.lng }, zoom: m.getZoom(), heading: m.getBearing(),
+          metersPerPoint: metersPerPixel(c.lat, m.getZoom()),
+          bounds: { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() },
+        });
       };
       m.on('move', report);
       m.on('click', (e) => cb.current.onPress?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng }));

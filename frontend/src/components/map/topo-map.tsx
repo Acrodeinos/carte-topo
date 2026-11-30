@@ -5,13 +5,17 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { FRANCE_BOUNDS, LAYERS, tileUrl } from '@/lib/ign-layers';
+import { localTileTemplate } from '@/lib/offline/tile-store';
 import { MarkerPin } from './marker-pin';
 import { MAX_ZOOM, MIN_ZOOM, metersPerPixel, type TopoMapProps } from './map-types';
 
 /** Style vide : seules les couches IGN (raster) sont affichées, rien ne dépend d'un autre fournisseur. */
 const BLANK_STYLE = { version: 8, sources: {}, layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#eef0f4' } }] };
 
-type Feature = { geometry?: { coordinates?: number[] }; properties?: { zoomLevel?: number; heading?: number } };
+type Feature = {
+  geometry?: { coordinates?: number[] };
+  properties?: { zoomLevel?: number; heading?: number; visibleBounds?: number[][] };
+};
 
 /**
  * Carte IGN native (iOS / Android) — MapLibre.
@@ -37,9 +41,11 @@ export function TopoMap(props: TopoMapProps) {
     const c = f.geometry?.coordinates;
     if (!c || !props.onViewChange) return;
     const zoom = f.properties?.zoomLevel ?? props.initial.zoom;
+    const [ne, sw] = f.properties?.visibleBounds ?? [];
     props.onViewChange({
       center: { latitude: c[1], longitude: c[0] },
       zoom,
+      bounds: ne && sw ? { west: sw[0], south: sw[1], east: ne[0], north: ne[1] } : null,
       metersPerPoint: metersPerPixel(c[1], zoom),
       heading: f.properties?.heading ?? 0,
     });
@@ -74,10 +80,14 @@ export function TopoMap(props: TopoMapProps) {
       />
       {bottomToTop.map((l) => {
         const def = LAYERS.find((d) => d.id === l.id)!;
+        // Hors ligne : fichiers locaux, agrandis au-delà du dernier niveau téléchargé
+        const localMax = props.offline?.[l.id];
+        const local = localMax !== undefined && localTileTemplate ? localTileTemplate(l.id) : null;
+        const key = `ign-${l.id}${local ? '-local' : ''}`;
         return (
-          <RasterSource key={l.id} id={`ign-${l.id}`} tileUrlTemplates={[tileUrl(def)]} tileSize={256}
-            minZoomLevel={def.minZoom} maxZoomLevel={def.maxZoom}>
-            <RasterLayer id={`ign-${l.id}-layer`} style={{ rasterOpacity: l.opacity }} />
+          <RasterSource key={key} id={key} tileUrlTemplates={[local ?? tileUrl(def)]} tileSize={256}
+            minZoomLevel={def.minZoom} maxZoomLevel={local ? localMax : def.maxZoom}>
+            <RasterLayer id={`${key}-layer`} style={{ rasterOpacity: l.opacity }} />
           </RasterSource>
         );
       })}

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -5,6 +6,7 @@ import { AsyncSection } from '@/components/async-section';
 import { GlassSurface } from '@/components/glass-surface';
 import { LocationCard } from '@/components/location-card';
 import { ThemedText } from '@/components/themed-text';
+import { SecondaryButton } from '@/components/ui/buttons';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useStackOverview } from '@/hooks/use-locations';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,6 +16,8 @@ export default function StatusScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { health, items, loading, error, reload } = useStackOverview(20);
+  const router = useRouter();
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
 
   return (
     <ScrollView
@@ -26,8 +30,9 @@ export default function StatusScreen() {
         },
       ]}>
       <View style={styles.inner}>
+        <SecondaryButton title="‹ Retour" onPress={back} />
         <View style={styles.headerRow}>
-          <ThemedText type="subtitle" style={styles.heading}>The Universal Stack</ThemedText>
+          <ThemedText type="subtitle" style={styles.heading}>État du système</ThemedText>
           <Pressable
             accessibilityRole="button"
             onPress={() => reload()}

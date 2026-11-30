@@ -12,13 +12,14 @@ interface Props {
   onToggleMark: () => void;
   onNorth: () => void;
   onFrance: () => void;
+  onOffline: () => void;
 }
 
 /**
  * Colonne de boutons de carte (white paper §5.1 : R 12, T 196, gap 8, boutons 48).
  * Choix utilisateur : le pin (repères) remplace le bouton Calques de la maquette.
  */
-export function MapTools({ marking, heading, onToggleMark, onNorth, onFrance }: Props) {
+export function MapTools({ marking, heading, onToggleMark, onNorth, onFrance, onOffline }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.col}>
@@ -33,6 +34,9 @@ export function MapTools({ marking, heading, onToggleMark, onNorth, onFrance }: 
       </MapIconButton>
       <MapIconButton label="Voir la France entière" onPress={onFrance}>
         <Icon name="frame" size={22} strokeWidth={1.8} color={theme.text} />
+      </MapIconButton>
+      <MapIconButton label="Télécharger la zone pour le hors ligne" onPress={onOffline}>
+        <Icon name="download" size={22} strokeWidth={1.8} color={theme.text} />
       </MapIconButton>
     </View>
   );

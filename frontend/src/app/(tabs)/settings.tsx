@@ -46,7 +46,10 @@ export default function SettingsScreen() {
           sub={pending > 0 ? `${pending} modification(s) en attente d'envoi` : 'repères enregistrés sur l’appareil et le serveur'}
           right={<TagButton title="Sync" label="Synchroniser maintenant" onPress={syncNow} />} />
         <ConflictList />
-        <Pressable onPress={() => router.navigate('/status')} accessibilityRole="link" style={styles.link}>
+        <Pressable onPress={() => router.push('/offline')} accessibilityRole="link" style={styles.link}>
+          <Text style={[condensed(13, 'bold', 0.8), { color: theme.accent }]}>CARTES HORS LIGNE ›</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/status')} accessibilityRole="link" style={styles.link}>
           <Text style={[condensed(13, 'bold', 0.8), { color: theme.accent }]}>ÉTAT DU SYSTÈME (API, BASE, REDIS) ›</Text>
         </Pressable>
       </Section>

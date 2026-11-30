@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +13,7 @@ import { TopoMap } from '@/components/map/topo-map';
 import { MarkerEditor } from '@/components/markers/marker-editor';
 import { SyncBadge } from '@/components/markers/sync-badge';
 import { BottomTabInset, Layout } from '@/constants/theme';
+import { useOfflineTiles } from '@/hooks/use-offline-tiles';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserLocation } from '@/hooks/use-user-location';
 import type { LatLng } from '@/lib/geo/utm';
@@ -29,8 +31,10 @@ export default function MapScreen() {
   const { settings, update } = useSettings();
   const { markers, save, remove } = useMarkers();
   const { position, state: locState, request } = useUserLocation();
-  const { focus, focusOn } = useFocus();
-  const [view, setView] = useState<MapView>({ center: START.center, zoom: START.zoom, metersPerPoint: 1, heading: 0 });
+  const { focus, focusOn, reportView } = useFocus();
+  const router = useRouter();
+  const offline = useOfflineTiles();
+  const [view, setView] = useState<MapView>({ center: START.center, zoom: START.zoom, bounds: null, metersPerPoint: 1, heading: 0 });
   const [marking, setMarking] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -55,7 +59,8 @@ export default function MapScreen() {
         initial={START}
         focus={focus}
         user={position}
-        onViewChange={setView}
+        offline={offline}
+        onViewChange={(v) => { setView(v); reportView(v); }}
         onLongPress={newMarker}
         onPress={marking ? newMarker : undefined}
         onMarkerPress={(m) => setDraft({ m, isNew: false })}
@@ -68,6 +73,7 @@ export default function MapScreen() {
       </View>
       <View style={[styles.tools, { top: top + Layout.toolsTop - Layout.top }]}>
         <MapTools marking={marking} heading={view.heading} onToggleMark={() => setMarking((v) => !v)}
+          onOffline={() => router.push('/offline')}
           onNorth={() => focusOn({ center: view.center, resetNorth: true })}
           onFrance={() => focusOn({ center: { latitude: 46.6, longitude: 2.4 }, zoom: 5.2 })} />
       </View>

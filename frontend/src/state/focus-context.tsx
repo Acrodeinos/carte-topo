@@ -1,11 +1,14 @@
-import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
-import type { FocusRequest } from '@/components/map/map-types';
+import type { FocusRequest, MapView } from '@/components/map/map-types';
 
 interface FocusValue {
   /** Dernière demande de déplacement de caméra (consommée par la carte). */
   focus: FocusRequest | null;
   focusOn: (req: Omit<FocusRequest, 'key'>) => void;
+  /** La carte signale sa vue ; les autres écrans la lisent à leur ouverture (sans rendu à chaque mouvement). */
+  reportView: (view: MapView) => void;
+  lastView: () => MapView | null;
 }
 
 const FocusContext = createContext<FocusValue | null>(null);
@@ -16,7 +19,10 @@ export function FocusProvider({ children }: PropsWithChildren) {
   const focusOn = useCallback((req: Omit<FocusRequest, 'key'>) => {
     setFocus((prev) => ({ ...req, key: (prev?.key ?? 0) + 1 }));
   }, []);
-  const value = useMemo(() => ({ focus, focusOn }), [focus, focusOn]);
+  const view = useRef<MapView | null>(null);
+  const reportView = useCallback((next: MapView) => { view.current = next; }, []);
+  const lastView = useCallback(() => view.current, []);
+  const value = useMemo(() => ({ focus, focusOn, reportView, lastView }), [focus, focusOn, reportView, lastView]);
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;
 }
 
