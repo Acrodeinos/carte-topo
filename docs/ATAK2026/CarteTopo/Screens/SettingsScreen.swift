@@ -100,7 +100,7 @@ struct SettingsScreen: View {
                                 .padding(.horizontal, 14).frame(height: 36)
                                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 10))
                         } else {
-                            Image(systemName: "checkmark").foregroundStyle(Theme.accent).font(.system(size: 16, weight: .bold))
+                            Image(systemName: "checkmark").foregroundStyle(Theme.accent).font(AppFont.icon(16, .bold))
                         }
                     }
                 }

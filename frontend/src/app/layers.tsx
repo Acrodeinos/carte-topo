@@ -1,10 +1,12 @@
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { LayerCard } from '@/components/settings/layer-card';
-import { Row, Section, Segmented } from '@/components/settings/section';
-import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { ScreenFrame } from '@/components/settings/screen-frame';
+import { Note, Row, Section } from '@/components/settings/section';
+import { SegmentedBar } from '@/components/ui/controls';
+import { SectionLabel } from '@/components/ui/labels';
+import { condensed, mono } from '@/constants/fonts';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { COORD_FORMATS, COORD_LABELS, formatCoord, type AngleUnit } from '@/lib/geo/format';
 import type { NorthRef } from '@/lib/geo/measure';
@@ -20,60 +22,58 @@ const NORTH_HELP: Record<NorthRef, string> = {
   magnetic: 'Azimuts boussole (lettre M), corrigés de la déclinaison saisie ci-dessous.',
 };
 const SAMPLE = { latitude: 48.07734, longitude: 7.3582 };
+const CONDENSED_SEG = condensed(13, 'semibold', 0.5);
 
-/** Onglet Calques : couches IGN, coordonnées, azimuts, nord de référence. */
+/** Onglet Calques (white paper §5.3) : couches IGN, coordonnées, azimuts, nord de référence. */
 export default function LayersScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { settings, update, setLayer } = useSettings();
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.container, {
-      paddingTop: Platform.OS === 'web' ? 88 : insets.top + Spacing.three,
-      paddingBottom: insets.bottom + BottomTabInset + Spacing.four,
-    }]}>
-      <View style={styles.inner}>
-        <ThemedText type="subtitle" style={styles.heading}>Calques</ThemedText>
-        <Section title="COUCHES · DU HAUT VERS LE BAS">
-          {settings.layers.map((l) => <LayerCard key={l.id} setting={l} onChange={(p) => setLayer(l.id, p)} />)}
-        </Section>
-        <Section title="COORDONNÉES">
-          <Segmented options={COORD_FORMATS} value={settings.coordFormat} label={(f) => COORD_LABELS[f]}
-            onChange={(coordFormat) => update({ coordFormat })} />
-          <ThemedText type="small" themeColor="textSecondary">Exemple : {formatCoord(SAMPLE, settings.coordFormat)}</ThemedText>
-        </Section>
-        <Section title="AZIMUTS">
-          <Segmented options={ANGLES} value={settings.angleUnit} label={(a) => ANGLE_LABELS[a]}
-            onChange={(angleUnit) => update({ angleUnit })} />
-          <ThemedText type="small" themeColor="textSecondary">Millièmes OTAN : 6400 pour un tour complet.</ThemedText>
-        </Section>
-        <Section title="NORD DE RÉFÉRENCE">
-          <Segmented options={NORTHS} value={settings.northRef} label={(n) => NORTH_LABELS[n]}
-            onChange={(northRef) => update({ northRef })} />
-          <ThemedText type="small" themeColor="textSecondary">{NORTH_HELP[settings.northRef]}</ThemedText>
-          {settings.northRef === 'magnetic' && (
-            <Row title="Déclinaison (°, est +)" sub="Valeur indiquée sur votre carte IGN" right={
-              <TextInput
-                defaultValue={String(settings.declination)}
-                keyboardType="numbers-and-punctuation"
-                accessibilityLabel="Déclinaison magnétique en degrés"
-                onEndEditing={(e) => {
-                  const v = Number(e.nativeEvent.text.replace(',', '.'));
-                  if (Number.isFinite(v) && Math.abs(v) <= 30) update({ declination: v });
-                }}
-                style={[styles.input, { color: theme.text, borderColor: theme.glassBorder, backgroundColor: theme.backgroundElement }]}
-              />
-            } />
-          )}
-        </Section>
+    <ScreenFrame kicker="Carte & mesures" title="Calques">
+      <View style={styles.block}>
+        <SectionLabel text="Couches superposées · du haut vers le bas" />
+        {settings.layers.map((l) => <LayerCard key={l.id} setting={l} onChange={(p) => setLayer(l.id, p)} />)}
       </View>
-    </ScrollView>
+      <View style={styles.block}>
+        <SectionLabel text="Coordonnées" />
+        <SegmentedBar options={COORD_FORMATS} value={settings.coordFormat} label={(f) => COORD_LABELS[f]}
+          onChange={(coordFormat) => update({ coordFormat })} />
+        <Note text={`Exemple : ${formatCoord(SAMPLE, settings.coordFormat)}`} />
+      </View>
+      <View style={styles.block}>
+        <SectionLabel text="Azimuts" />
+        <SegmentedBar options={ANGLES} value={settings.angleUnit} label={(a) => ANGLE_LABELS[a]} font={CONDENSED_SEG}
+          onChange={(angleUnit) => update({ angleUnit })} />
+        <Note text="Millièmes OTAN : 6400 pour un tour complet." />
+      </View>
+      <View style={styles.block}>
+        <SectionLabel text="Nord de référence" />
+        <SegmentedBar options={NORTHS} value={settings.northRef} label={(n) => NORTH_LABELS[n]} font={CONDENSED_SEG}
+          onChange={(northRef) => update({ northRef })} />
+        <Note text={NORTH_HELP[settings.northRef]} />
+      </View>
+      {settings.northRef === 'magnetic' && (
+        <Section title="Déclinaison magnétique">
+          <Row title="Déclinaison (°, est +)" sub="valeur indiquée sur votre carte IGN" right={
+            <TextInput
+              defaultValue={String(settings.declination)}
+              keyboardType="numbers-and-punctuation"
+              accessibilityLabel="Déclinaison magnétique en degrés"
+              onEndEditing={(e) => {
+                const v = Number(e.nativeEvent.text.replace(',', '.'));
+                if (Number.isFinite(v) && Math.abs(v) <= 30) update({ declination: v });
+              }}
+              style={[mono(13), styles.input, { color: theme.text, borderColor: theme.stroke, backgroundColor: theme.bg }]}
+            />
+          } />
+        </Section>
+      )}
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', paddingHorizontal: Spacing.three },
-  inner: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.four },
-  heading: { fontSize: 30, lineHeight: 38 },
-  input: { width: 90, minHeight: 48, borderWidth: 1, borderRadius: Radius.input, paddingHorizontal: Spacing.three, fontSize: 17, textAlign: 'right' },
+  block: { gap: 6 },
+  input: { width: 84, height: 40, borderWidth: 1, borderRadius: Radius.small, paddingHorizontal: 10, textAlign: 'right' },
 });

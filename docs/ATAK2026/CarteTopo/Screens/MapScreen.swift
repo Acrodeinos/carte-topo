@@ -62,7 +62,7 @@ struct MapScreen: View {
                     if !results.isEmpty && searchFocused { resultsList }
                     if !NetworkStatus.shared.online {
                         HStack(spacing: 6) {
-                            Image(systemName: "wifi.slash").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "wifi.slash").font(AppFont.icon(11, .bold))
                             Text("HORS LIGNE · carte intégrée, cache et zones téléchargées")
                                 .lineLimit(1).minimumScaleFactor(0.8)
                         }
@@ -74,13 +74,13 @@ struct MapScreen: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.top, 8)
+                .padding(.top, 0)   // y 58 = haut de la zone sûre sous la Dynamic Island (white paper §5.1)
 
                 if app.selectedPoint == nil {
                     toolColumn
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.trailing, 12)
-                        .padding(.top, measuring ? 70 : 128)
+                        .padding(.top, measuring ? 62 : 138)   // colonne de boutons à y 196 (= 58 + 138)
 
                     bottomControls
                         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -185,7 +185,7 @@ struct MapScreen: View {
 
     private var searchBar: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            Image(systemName: "magnifyingglass").font(AppFont.icon(16, .semibold)).foregroundStyle(Theme.textSecondary)
             TextField("", text: $query, prompt: Text(NetworkStatus.shared.online ? "Lieu, adresse ou coordonnées MGRS" : "Coordonnées MGRS ou lat, lon (hors ligne)").foregroundStyle(Theme.muted))
                 .font(AppFont.body(16))
                 .foregroundStyle(Theme.text)
@@ -253,7 +253,7 @@ struct MapScreen: View {
     private var measureBar: some View {
         HStack(spacing: 8) {
             MapIconButton(label: "Retour à la carte", action: clearSelection) {
-                Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
+                Image(systemName: "chevron.left").font(AppFont.icon(18, .semibold)).foregroundStyle(Theme.text)
             }
             HStack {
                 Text("MESURE").font(AppFont.condensed(15)).tracking(1).foregroundStyle(Theme.text)
@@ -271,7 +271,7 @@ struct MapScreen: View {
     private var liveMeasureBar: some View {
         HStack(spacing: 8) {
             MapIconButton(label: "Quitter la mesure", action: { measuring = false; measureOrigin = nil }) {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                Image(systemName: "xmark").font(AppFont.icon(17, .semibold)).foregroundStyle(Theme.text)
             }
             HStack {
                 if let o = measureOrigin?.cl {
@@ -296,7 +296,7 @@ struct MapScreen: View {
     private var markBar: some View {
         HStack(spacing: 8) {
             MapIconButton(label: "Quitter le mode marquer", action: { app.marking = false }) {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                Image(systemName: "xmark").font(AppFont.icon(17, .semibold)).foregroundStyle(Theme.text)
             }
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
@@ -326,7 +326,7 @@ struct MapScreen: View {
             // Pin : active / désactive la pose de marqueurs légendés (à la place de l'ancien bouton Calques)
             MapIconButton(label: app.marking ? "Quitter le mode marquer" : "Marquer un point", action: { app.marking.toggle() }) {
                 Image(systemName: app.marking ? "mappin.and.ellipse.circle.fill" : "mappin.and.ellipse")
-                    .font(.system(size: 20, weight: .medium))
+                    .font(AppFont.icon(20, .medium))
                     .foregroundStyle(app.marking ? Theme.accent : Theme.text)
             }
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(app.marking ? Theme.accent : .clear, lineWidth: 1.5))
@@ -334,7 +334,7 @@ struct MapScreen: View {
                 NorthGlyph().rotationEffect(.degrees(-map.cameraHeading))
             }
             MapIconButton(label: "Mesurer distance et azimut", action: startMeasure) {
-                Image(systemName: "ruler").font(.system(size: 19)).rotationEffect(.degrees(-35))
+                Image(systemName: "ruler").font(AppFont.icon(19)).rotationEffect(.degrees(-35))
                     .foregroundStyle(measuring ? Theme.accent : Theme.text)
             }
         }
@@ -346,7 +346,7 @@ struct MapScreen: View {
                      gridStep: app.showGrid ? GridStep.step(metersPerPoint: map.metersPerPoint) : nil)
             Spacer()
             Button(action: locate) {
-                Image(systemName: "scope").font(.system(size: 21, weight: .semibold))
+                Image(systemName: "scope").font(AppFont.icon(21, .semibold))
                     .foregroundStyle(Theme.bg)
                     .frame(width: 48, height: 48)
                     .background(Theme.accent, in: Circle())

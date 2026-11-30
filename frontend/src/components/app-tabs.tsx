@@ -3,16 +3,19 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
-/** Barre d'onglets native : Carte · Calques · Réglages (Réglages tout à droite). */
+/**
+ * Barre d'onglets native : Carte · Calques · Réglages (Réglages tout à droite).
+ * Couleurs du white paper §3.1 : fond `bg`, actif `accent`, inactif `muted`.
+ */
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundSelected}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={colors.bg}
+      indicatorColor={colors.control}
+      labelStyle={{ default: { color: colors.muted }, selected: { color: colors.accent } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Carte</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

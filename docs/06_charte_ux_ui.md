@@ -1,6 +1,6 @@
 # 06 — Charte UX/UI, Glassmorphisme Empilé & Accessibilité
 
-> **Chapitre 6** | **Statut :** Obligatoire (synchro `frontend/src/constants/theme.ts` + Livre Blanc UX) | **Maj :** 2026-11-29
+> **Chapitre 6** | **Statut :** Obligatoire (synchro `frontend/src/constants/theme.ts` + Livre Blanc UX) | **Maj :** 2026-11-30
 > **Usage :** Appliquer à tout écran ou composant React Native / Web. Navigation ancrée & CLS : [05_frontend_spa_offline.md](./05_frontend_spa_offline.md).
 
 ## 1. Principes Ergonomiques & « Normalité » Visuelle
@@ -13,15 +13,25 @@
 
 **Règle absolue :** jamais de blanc pur (`#FFFFFF`) en fond global ni de noir absolu (`#000000`) même au dernier niveau d'empilement (évite éblouissement et *halation*).
 
-### Design Tokens réels `[IMPL]` (`frontend/src/constants/theme.ts`)
-| Token | Clair (`Colors.light`) | Sombre (`Colors.dark`) | Rôle |
-| :--- | :--- | :--- | :--- |
-| `background` / `Element` / `Selected` | `#f3f9ff` / `#e3f2ff` / `#cfe8ff` | `#0f172a` / `#1e293b` / `#334155` | Fond nuancé / sections / survols |
-| `text` / `textSecondary` | `#1f3a56` / `#476582` | `#e8f3ff` / `#9fb8d4` | Texte principal (AA ≥ 4,5:1) & secondaire |
-| `accent` / `accentSoft` | `#3b82c4` / `#5aa9e6` | `#5aa9e6` / `#3b82c4` | CTA, focus, liens |
-| `glass` / `glassBorder` | `rgba(255,255,255,0.72)` / `rgba(148,197,240,0.55)` | `rgba(30,41,59,0.82)` / `rgba(90,169,230,0.28)` | Surface translucide & filet `1px` |
-| `danger` / `success` (+ `*Soft`) | `#b91c1c` (`#fee2e2`) / `#15803d` (`#dcfce7`) | `#fca5a5` / `#86efac` (`rgba(...,0.25)`) | Erreurs & confirmations |
+### Design Tokens réels `[IMPL]` — charte Carte Topo (`frontend/src/constants/theme.ts`)
 
+> **Surcharge produit (2026-11-30) :** l'application Carte Topo applique le white paper
+> [`ATAK2026/WHITEPAPER-UI.md`](./ATAK2026/WHITEPAPER-UI.md) (palette olive/ambre, toujours foncée, Barlow / Barlow Condensed / IBM Plex Mono),
+> qui **remplace** les tokens « Clouds » ci-dessous pour ce produit. Les principes (Jakob/Hick/Fitts, AA, ≥ 48 px, zéro `#FFF`/`#000` en fond) restent valables.
+
+| Token (`Colors.light` = `Colors.dark`) | Valeur | Rôle |
+| :--- | :--- | :--- |
+| `bg` (= `background`) / `panel` / `sheet` | `#181B14` / 94 % / 97 % | Fond, panneaux flottants sur la carte, feuilles |
+| `card` (= `backgroundElement`) / `control` (= `backgroundSelected`) | `#20241A` / `#2A2F22` | Cartes, cellules / boutons secondaires, séparateurs |
+| `stroke` (= `glassBorder`) / `handle` | `#3A3F2E` / `#4A4F3C` | Bordures 1 px, piste off / poignées |
+| `text` / `textSoft` / `muted` (= `textSecondary`) / `dim` | `#ECE8D8` / `#C9C7B2` / `#A9A893` / `#6B6E5C` | Texte principal → atténué |
+| `accent` / `accentHover` / `accentDeep` | `#E4A72B` / `#F2C35E` / `#3A3018` | Ambre : sélection, CTA, réticule / fond de puce sélectionnée |
+| `paper` / `gridBlue` / `mask` / `halo` | `#F1EAD6` / `#1F4E7A` / `rgba(12,14,10,.55)` / `rgba(31,29,26,.35)` | Sous les tuiles, carroyage, masque d'impression, halo du réticule |
+| `danger` / `success` (+ `*Soft`) | `#FF8F7A` / `#B5CF8A` | Erreurs & confirmations (lisibles sur olive) |
+
+- **Typographie :** `frontend/src/constants/fonts.ts` — `body()`, `condensed()`, `mono()` (polices `@expo-google-fonts/*`, chargées dans `app/_layout.tsx`).
+- **Composants :** `components/ui/` — `labels` (`SectionLabel`, `InfoPill`, `SheetHandle`, `StatCell`), `buttons` (`PrimaryButton`, `SecondaryButton`, `MapIconButton`, `TagButton`), `controls` (`TopoToggle`, `SegmentedBar`, `OutlineChip`), `icon` (icônes au trait de l'annexe A, `react-native-svg` ; jamais d'emoji).
+- **Mise en page :** `Layout` (`top: 58`, `edge: 12`, `tabBar: 92`, `toolsTop: 196`, `locateBottom: 112`, `scaleBottom: 116`) ; `Radius` (chips 8, petits 10, cartes 12, recherche 14, feuilles 22).
 - **Spacing :** `half: 2`, `one: 4`, `two: 8`, `three: 16`, `four: 24`, `five: 32`, `six: 64`. `MaxContentWidth: 800`.
 
 ### Translucidité Empilée (Assombrissement Optique Naturel) `[SPEC]`

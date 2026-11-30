@@ -1,60 +1,53 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { GlassSurface } from '@/components/glass-surface';
-import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { SegmentedBar } from '@/components/ui/controls';
+import { SectionLabel } from '@/components/ui/labels';
+import { body, mono } from '@/constants/fonts';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Carte de niveau 1 avec micro-label (charte §3–4). */
+/** Bloc de réglages : `SectionLabel` (mono 11 MAJUSCULES) + carte `card`, bordure `stroke`, rayon 12, padding 12. */
 export function Section({ title, children }: PropsWithChildren<{ title: string }>) {
-  return (
-    <View style={styles.section}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.micro}>{title}</ThemedText>
-      <GlassSurface style={styles.card}>{children}</GlassSurface>
-    </View>
-  );
-}
-
-/** Contrôle segmenté (une seule valeur sélectionnée), cibles ≥ 48 px. */
-export function Segmented<T extends string>({ options, value, label, onChange }: {
-  options: T[]; value: T; label: (v: T) => string; onChange: (v: T) => void;
-}) {
   const theme = useTheme();
   return (
-    <View style={[styles.seg, { backgroundColor: theme.backgroundElement }]} accessibilityRole="radiogroup">
-      {options.map((o) => (
-        <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ checked: o === value }}
-          style={[styles.segItem, o === value && { backgroundColor: theme.accent }]}>
-          <ThemedText type="smallBold" numberOfLines={1} style={{ color: o === value ? theme.background : theme.text }}>
-            {label(o)}
-          </ThemedText>
-        </Pressable>
-      ))}
+    <View style={styles.section}>
+      <SectionLabel text={title} />
+      <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.stroke }]}>{children}</View>
     </View>
   );
 }
 
-/** Ligne titre + sous-titre + contrôle à droite. */
+/** Contrôle segmenté du white paper (alias historique de l'écran Calques). */
+export function Segmented<T extends string>(props: {
+  options: T[]; value: T; label: (v: T) => string; onChange: (v: T) => void;
+}) {
+  return <SegmentedBar {...props} />;
+}
+
+/** Ligne : nom Barlow 15/500 + sous-titre mono 10.5 `muted` + contrôle à droite ; min-h 46. */
 export function Row({ title, sub, right }: { title: string; sub?: string; right: ReactNode }) {
+  const theme = useTheme();
   return (
     <View style={styles.row}>
       <View style={styles.grow}>
-        <ThemedText style={styles.title}>{title}</ThemedText>
-        {sub ? <ThemedText type="small" themeColor="textSecondary">{sub}</ThemedText> : null}
+        <Text style={[body(15, 'medium'), { color: theme.text }]}>{title}</Text>
+        {sub ? <Text style={[mono(10.5), { color: theme.muted }]}>{sub}</Text> : null}
       </View>
       {right}
     </View>
   );
 }
 
+/** Note d'aide sous un contrôle : mono 10.5 `muted`. */
+export function Note({ text }: { text: string }) {
+  const theme = useTheme();
+  return <Text style={[mono(10.5), { color: theme.muted }]}>{text}</Text>;
+}
+
 const styles = StyleSheet.create({
-  section: { gap: Spacing.two },
-  micro: { fontSize: 11, letterSpacing: 1, paddingHorizontal: Spacing.one },
-  card: { gap: Spacing.three },
-  seg: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: Radius.input },
-  segItem: { flex: 1, minHeight: 44, borderRadius: Radius.input - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 48 },
+  section: { gap: 6 },
+  card: { padding: 12, gap: 10, borderRadius: Radius.card, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
   grow: { flex: 1 },
-  title: { fontSize: 17 },
 });

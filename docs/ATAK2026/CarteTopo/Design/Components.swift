@@ -275,8 +275,8 @@ struct Crosshair: View {
                 ticks.move(to: CGPoint(x: c.x + a.0, y: c.y + a.1)); ticks.addLine(to: CGPoint(x: c.x + b.0, y: c.y + b.1))
             }
             let halo = StrokeStyle(lineWidth: 4, lineCap: .round)
-            ctx.stroke(ring, with: .color(Color(hex: 0x1F1D1A, opacity: 0.35)), style: halo)
-            ctx.stroke(ticks, with: .color(Color(hex: 0x1F1D1A, opacity: 0.35)), style: halo)
+            ctx.stroke(ring, with: .color(Theme.halo), style: halo)
+            ctx.stroke(ticks, with: .color(Theme.halo), style: halo)
             ctx.stroke(ring, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 2))
             ctx.stroke(ticks, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 2, lineCap: .round))
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - 1.8, y: c.y - 1.8, width: 3.6, height: 3.6)), with: .color(Theme.accent))

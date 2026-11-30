@@ -1,84 +1,52 @@
-import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps, type TabListProps } from 'expo-router/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Tabs, TabList, TabTrigger, TabSlot, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { condensed } from '@/constants/fonts';
+import { Layout } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
 
+/**
+ * Barre d'onglets (white paper §3.1) : hauteur 92 en bas, fond `bg`, bordure haute `stroke`,
+ * padding 8/4/30, icône 22 + libellé condensé 11.5 ; actif `accent`, inactif `muted`, sans pastille.
+ * Ordre choisi par l'utilisateur : Carte · Calques · Réglages (Réglages tout à droite).
+ */
 export default function AppTabs() {
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Carte</TabButton>
-          </TabTrigger>
-          <TabTrigger name="layers" href="/layers" asChild>
-            <TabButton>Calques</TabButton>
-          </TabTrigger>
-          <TabTrigger name="settings" href="/settings" asChild>
-            <TabButton>Réglages</TabButton>
-          </TabTrigger>
-        </CustomTabList>
+        <BottomBar>
+          <TabTrigger name="home" href="/" asChild><TabButton icon="map">CARTE</TabButton></TabTrigger>
+          <TabTrigger name="layers" href="/layers" asChild><TabButton icon="layers">CALQUES</TabButton></TabTrigger>
+          <TabTrigger name="settings" href="/settings" asChild><TabButton icon="settings">RÉGLAGES</TabButton></TabTrigger>
+        </BottomBar>
       </TabList>
     </Tabs>
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+function TabButton({ children, isFocused, icon, ...props }: TabTriggerSlotProps & { icon: IconName }) {
+  const theme = useTheme();
+  const color = isFocused ? theme.accent : theme.muted;
   return (
-    <Pressable {...props} accessibilityRole="tab" style={({ pressed }) => [styles.tabPressable, pressed && styles.pressed]}>
-      <ThemedView type={isFocused ? 'backgroundSelected' : 'backgroundElement'} style={styles.tabButtonView}>
-        <ThemedText type="smallBold" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable {...props} accessibilityRole="tab" accessibilityState={{ selected: !!isFocused }} style={styles.tab}>
+      <Icon name={icon} size={22} strokeWidth={1.8} color={color} />
+      <Text style={[condensed(11.5, 'semibold', 0.6), { color }]}>{children}</Text>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
+function BottomBar(props: TabListProps) {
   const theme = useTheme();
-  return (
-    <View {...props} style={styles.tabListContainer}>
-      <View style={[styles.innerContainer, { backgroundColor: theme.glass, borderColor: theme.glassBorder }]}>
-        <ThemedText type="smallBold" style={styles.brandText}>Carte Topo</ThemedText>
-        {props.children}
-      </View>
-    </View>
-  );
+  return <View {...props} style={[styles.bar, { backgroundColor: theme.bg, borderTopColor: theme.stroke }]} />;
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
-    position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
+  bar: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: Layout.tabBar,
+    paddingTop: 8, paddingHorizontal: 4, paddingBottom: 30, borderTopWidth: 1,
+    flexDirection: 'row', gap: 2,
   },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
-  },
-  brandText: { marginRight: 'auto', fontSize: 16 },
-  pressed: { opacity: 0.75 },
-  tabPressable: { minHeight: 48, justifyContent: 'center' },
-  tabButtonView: {
-    minHeight: 48,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.tag,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
 });

@@ -63,7 +63,7 @@ struct OfflineScreen: View {
             }
             Spacer()
             Button(action: prepare) {
-                Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.accent)
+                Image(systemName: "plus").font(AppFont.icon(18, .semibold)).foregroundStyle(Theme.accent)
                     .frame(width: 44, height: 44)
                     .background(Theme.control, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.stroke, lineWidth: 1))
@@ -92,7 +92,7 @@ struct OfflineScreen: View {
             Attribution(text: "© IGN · Plan IGN v2").padding(8)
         }
         .frame(height: 372)
-        .background(Color(hex: 0xEDE5CF))
+        .background(Theme.franceMap)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.stroke, lineWidth: 1))
         .background(GeometryReader { g in Color.clear.onAppear { cardSize = g.size } })
@@ -173,7 +173,7 @@ private struct RegionRow: View {
     var body: some View {
         if region.state == .done {
             HStack(spacing: 12) {
-                Image(systemName: "checkmark").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.accent)
+                Image(systemName: "checkmark").font(AppFont.icon(17, .bold)).foregroundStyle(Theme.accent)
                     .frame(width: 40, height: 40).background(Theme.accentDeep, in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(region.name).font(AppFont.body(16, .semibold)).lineLimit(1)

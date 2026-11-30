@@ -9,8 +9,9 @@ import { MapTools } from '@/components/map/map-tools';
 import type { MapView } from '@/components/map/map-types';
 import { SearchBar } from '@/components/map/search-bar';
 import { TopoMap } from '@/components/map/topo-map';
+import { MarkerEditor } from '@/components/markers/marker-editor';
 import { SyncBadge } from '@/components/markers/sync-badge';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, Layout } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useUserLocation } from '@/hooks/use-user-location';
 import type { LatLng } from '@/lib/geo/utm';
@@ -21,7 +22,7 @@ import { useSettings } from '@/state/settings-context';
 
 const START = { center: { latitude: 48.07734, longitude: 7.3582 }, zoom: 15 };
 
-/** Écran Carte : carte IGN plein écran, réticule, coordonnées, recherche, pin (repères), position GPS. */
+/** Écran Carte (white paper §5.1) : carte IGN plein écran, recherche, coordonnées, pin, réticule, échelle, position. */
 export default function MapScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,8 +35,9 @@ export default function MapScreen() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Sur le Web, la barre d'onglets est en haut (88 px) ; sur mobile, en bas.
-  const topInset = Platform.OS === 'web' ? 88 : insets.top + Spacing.two;
+  // y 58 sous la Dynamic Island ; sur le Web la barre d'onglets est en bas (92), comme sur iPhone
+  const top = Platform.OS === 'web' ? Layout.top : Math.max(insets.top, 20);
+  const tabInset = Platform.OS === 'web' ? Layout.tabBar : insets.bottom + BottomTabInset;
   const newMarker = (at: LatLng) => setDraft({ m: { id: newId(), legend: '', kind: 'point', ...at }, isNew: true });
   const locate = async () => {
     const here = position ?? (await request());
@@ -46,7 +48,7 @@ export default function MapScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <View style={[styles.screen, { backgroundColor: theme.paper }]}>
       <TopoMap
         layers={settings.layers}
         markers={settings.showMarkers ? markers : []}
@@ -59,35 +61,35 @@ export default function MapScreen() {
         onMarkerPress={(m) => setDraft({ m, isNew: false })}
       />
       <Crosshair />
-      <View style={[styles.top, { paddingTop: topInset }]} pointerEvents="box-none">
+      <View style={[styles.top, { top }]} pointerEvents="box-none">
         <SearchBar onGo={(to) => focusOn({ center: to, zoom: 16 })} />
-        <CoordStrip center={view.center} format={settings.coordFormat} metersPerPoint={view.metersPerPoint}
-          onCycle={(f) => update({ coordFormat: f })} />
+        <CoordStrip center={view.center} format={settings.coordFormat} onCycle={(f) => update({ coordFormat: f })} />
         <SyncBadge />
       </View>
-      <View style={[styles.tools, { top: topInset + 196 }]}>
+      <View style={[styles.tools, { top: top + Layout.toolsTop - Layout.top }]}>
         <MapTools marking={marking} heading={view.heading} onToggleMark={() => setMarking((v) => !v)}
           onNorth={() => focusOn({ center: view.center, resetNorth: true })}
           onFrance={() => focusOn({ center: { latitude: 46.6, longitude: 2.4 }, zoom: 5.2 })} />
       </View>
-      <View style={[styles.bottom, { bottom: insets.bottom + BottomTabInset + Spacing.three }]} pointerEvents="box-none">
-        <MapBottom
-          notice={notice} marking={marking} draft={draft} format={settings.coordFormat}
-          onDismissNotice={() => setNotice(null)}
-          onPlaceHere={() => newMarker(view.center)}
-          onLocate={locate}
-          onSave={(m) => { save(m); setDraft(null); }}
-          onDelete={(id) => { remove(id); setDraft(null); }}
-          onClose={() => setDraft(null)}
-        />
-      </View>
+      {!draft && (
+        <MapBottom notice={notice} marking={marking} metersPerPoint={view.metersPerPoint} tabInset={tabInset}
+          onDismissNotice={() => setNotice(null)} onPlaceHere={() => newMarker(view.center)} onLocate={locate} />
+      )}
+      {draft && (
+        <View style={[styles.sheet, { bottom: tabInset }]}>
+          <MarkerEditor key={draft.m.id} draft={draft.m} isNew={draft.isNew} format={settings.coordFormat}
+            onSave={(m) => { save(m); setDraft(null); }}
+            onDelete={draft.isNew ? undefined : () => { remove(draft.m.id); setDraft(null); }}
+            onClose={() => setDraft(null)} />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { position: 'absolute', left: Spacing.three, right: Spacing.three, gap: Spacing.two },
-  tools: { position: 'absolute', right: Spacing.three },
-  bottom: { position: 'absolute', left: Spacing.three, right: Spacing.three },
+  top: { position: 'absolute', left: Layout.edge, right: Layout.edge, gap: 8 },
+  tools: { position: 'absolute', right: Layout.edge },
+  sheet: { position: 'absolute', left: 0, right: 0 },
 });

@@ -1,13 +1,13 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { mono } from '@/constants/fonts';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useMarkers } from '@/state/markers-context';
 
 /**
- * Bandeau discret d'état de synchronisation (chapitre 05 : état `offline`).
- * Invisible quand tout est à jour ; espace réservé fixe pour éviter les sauts de mise en page.
+ * Bandeau discret d'état de synchronisation (chapitre 05 : état `offline`), style pastille du white paper.
+ * Invisible quand tout est à jour.
  */
 export function SyncBadge() {
   const theme = useTheme();
@@ -16,24 +16,21 @@ export function SyncBadge() {
 
   const offline = status === 'offline';
   const text = offline
-    ? pending > 0 ? `Hors ligne · ${pending} en attente d'envoi` : 'Hors ligne · repères gardés sur l’appareil'
-    : 'Synchronisation des repères…';
+    ? pending > 0 ? `HORS LIGNE · ${pending} EN ATTENTE D'ENVOI` : 'HORS LIGNE · REPÈRES GARDÉS SUR L’APPAREIL'
+    : 'SYNCHRONISATION DES REPÈRES…';
   return (
-    <Pressable
-      onPress={syncNow}
-      accessibilityRole="button"
-      accessibilityHint="Réessayer la synchronisation"
-      style={[styles.badge, { backgroundColor: offline ? theme.dangerSoft : theme.glass, borderColor: theme.glassBorder }]}>
+    <Pressable onPress={syncNow} accessibilityRole="button" accessibilityHint="Réessayer la synchronisation"
+      style={[styles.badge, { backgroundColor: theme.panel, borderColor: theme.stroke }]}>
       {!offline && <ActivityIndicator size="small" color={theme.accent} style={styles.spinner} />}
-      <ThemedText type="small" style={{ color: offline ? theme.danger : theme.text }}>{text}</ThemedText>
+      <Text style={[mono(10.5), { color: theme.accent }]}>{text}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    flexDirection: 'row', alignItems: 'center', gap: Spacing.two, alignSelf: 'flex-start',
-    minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: 1,
+    flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
+    minHeight: 30, paddingHorizontal: 10, borderRadius: Radius.chip, borderWidth: 1,
   },
-  spinner: { width: 16, height: 16 },
+  spinner: { width: 14, height: 14 },
 });

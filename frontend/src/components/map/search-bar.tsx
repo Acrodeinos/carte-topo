@@ -1,34 +1,36 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { GlassSurface } from '@/components/glass-surface';
-import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { TagButton } from '@/components/ui/buttons';
+import { Icon } from '@/components/ui/icon';
+import { body, mono } from '@/constants/fonts';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseCoordinate } from '@/lib/geo/mgrs';
 import type { LatLng } from '@/lib/geo/utm';
 import { searchPlaces, type Place } from '@/lib/ign-geocode';
 
-/** Recherche : coordonnées MGRS / « lat, lon » (hors ligne) ou adresse IGN (en ligne). */
+/**
+ * Barre de recherche (white paper §5.1) : h 48, `panel(radius: 14)`, padding 14/6, gap 8 ;
+ * loupe 18, champ Barlow 16, bouton GRID (saisie de coordonnées MGRS / « lat, lon », utilisable hors ligne).
+ */
 export function SearchBar({ onGo }: { onGo: (to: LatLng) => void }) {
   const theme = useTheme();
+  const input = useRef<TextInput>(null);
   const [q, setQ] = useState('');
+  const [gridMode, setGridMode] = useState(false);
   const [results, setResults] = useState<Place[]>([]);
-
-  // Coordonnées ou saisie trop courte : pas de recherche d'adresse (liste masquée sans setState dans l'effet)
   const searching = !parseCoordinate(q) && q.trim().length >= 3;
   const shown = searching ? results : [];
 
   useEffect(() => {
     if (!searching) return;
     const ctrl = new AbortController();
-    const t = setTimeout(() => {
-      searchPlaces(q, ctrl.signal).then(setResults).catch(() => setResults([]));
-    }, 350);
+    const t = setTimeout(() => { searchPlaces(q, ctrl.signal).then(setResults).catch(() => setResults([])); }, 350);
     return () => { clearTimeout(t); ctrl.abort(); };
   }, [q, searching]);
 
-  const go = (to: LatLng) => { onGo(to); setResults([]); setQ(''); };
+  const go = (to: LatLng) => { onGo(to); setResults([]); setQ(''); setGridMode(false); input.current?.blur(); };
   const submit = () => {
     const c = parseCoordinate(q);
     if (c) go(c);
@@ -37,40 +39,45 @@ export function SearchBar({ onGo }: { onGo: (to: LatLng) => void }) {
 
   return (
     <View style={styles.wrap}>
-      <GlassSurface style={styles.bar}>
+      <View style={[styles.bar, { backgroundColor: theme.panel, borderColor: theme.stroke }]}>
+        <Icon name="search" size={18} color={theme.textSoft} />
         <TextInput
+          ref={input}
           value={q}
           onChangeText={(t) => setQ(t.slice(0, 200))}
           onSubmitEditing={submit}
           returnKeyType="search"
           autoCorrect={false}
-          placeholder="Lieu, adresse ou coordonnées MGRS"
-          placeholderTextColor={theme.textSecondary}
-          accessibilityLabel="Rechercher un lieu ou des coordonnées"
-          style={[styles.input, { color: theme.text }]}
+          placeholder={gridMode ? '32U LU 77713 26200 ou 48.077, 7.358' : 'Lieu, adresse ou coordonnées MGRS'}
+          placeholderTextColor={theme.muted}
+          accessibilityLabel="Rechercher"
+          style={[body(16), styles.input, { color: theme.text }]}
         />
-      </GlassSurface>
+        <TagButton title="GRID" label="Saisir des coordonnées" onPress={() => { setGridMode(true); input.current?.focus(); }} />
+      </View>
       {shown.length > 0 && (
-        <GlassSurface style={styles.list}>
+        <View style={[styles.list, { backgroundColor: theme.panel, borderColor: theme.stroke }]}>
           {shown.map((r) => (
             <Pressable key={`${r.label}-${r.position.latitude}`} onPress={() => go(r.position)} accessibilityRole="button"
-              style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-              <ThemedText numberOfLines={1} style={styles.label}>{r.label}</ThemedText>
-              <ThemedText numberOfLines={1} type="small" themeColor="textSecondary">{r.context}</ThemedText>
+              style={({ pressed }) => [styles.item, { borderBottomColor: theme.control }, pressed && styles.pressed]}>
+              <Text numberOfLines={1} style={[body(15, 'medium'), { color: theme.text }]}>{r.label}</Text>
+              <Text numberOfLines={1} style={[mono(10.5), { color: theme.muted }]}>{r.context}</Text>
             </Pressable>
           ))}
-        </GlassSurface>
+        </View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.two },
-  bar: { paddingVertical: Spacing.one, paddingHorizontal: Spacing.three },
-  input: { minHeight: 48, fontSize: 17 },
-  list: { padding: Spacing.one, gap: 0 },
-  item: { minHeight: 52, justifyContent: 'center', paddingHorizontal: Spacing.three, borderRadius: Radius.input },
-  label: { fontSize: 17 },
+  wrap: { gap: 8 },
+  bar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, height: 48,
+    paddingLeft: 14, paddingRight: 6, borderRadius: Radius.search, borderWidth: 1,
+  },
+  input: { flex: 1, minWidth: 0, height: 40 },
+  list: { borderRadius: Radius.search, borderWidth: 1, overflow: 'hidden' },
+  item: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 14, borderBottomWidth: 1 },
   pressed: { opacity: 0.7 },
 });

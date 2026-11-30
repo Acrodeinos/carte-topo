@@ -34,7 +34,7 @@ struct TerrainScreen: View {
                         onLongPress: { setPoint($0, name: nil) },
                         onSelectWaypoint: { setPoint($0.position.cl, name: $0.name) })
                 .ignoresSafeArea()
-                .background(Color(hex: 0x2B2A22))
+                .background(Theme.terrainBg)
 
             VStack(spacing: 8) {
                 HStack {
@@ -135,7 +135,7 @@ struct TerrainScreen: View {
 
     private var emptyState: some View {
         VStack(spacing: 6) {
-            Image(systemName: "hand.tap").font(.system(size: 22)).foregroundStyle(Theme.accent)
+            Image(systemName: "hand.tap").font(AppFont.icon(22)).foregroundStyle(Theme.accent)
             Text(pointA == nil ? "Appui long : point de départ" : "Appui long sur la carte ou touchez un repère pour choisir la cible")
                 .font(AppFont.body(14)).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
             if location.location == nil {
@@ -154,7 +154,7 @@ struct TerrainScreen: View {
                     .font(AppFont.mono(11)).foregroundStyle(Theme.muted)
             }
             Button { pointB = nil; if location.location == nil { pointA = nil }; profile = [] } label: {
-                Image(systemName: "arrow.counterclockwise").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                Image(systemName: "arrow.counterclockwise").font(AppFont.icon(13, .semibold)).foregroundStyle(Theme.muted)
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
@@ -193,11 +193,11 @@ struct TerrainScreen: View {
             if mode == .los {
                 ForEach(Array(l.sight.enumerated()), id: \.offset) { _, s in
                     LineMark(x: .value("Distance", s.0), y: .value("Visée", s.1), series: .value("s", "visée"))
-                        .foregroundStyle(l.visible ? Theme.text : Color(hex: 0xD9774B))
+                        .foregroundStyle(l.visible ? Theme.text : Theme.warn)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                 }
                 if let b = l.blockedAt {
-                    RuleMark(x: .value("Masque", b)).foregroundStyle(Color(hex: 0xD9774B))
+                    RuleMark(x: .value("Masque", b)).foregroundStyle(Theme.warn)
                 }
             }
             if let c = cursor {
@@ -307,7 +307,7 @@ struct TerrainScreen: View {
                         ForEach(app.waypoints) { w in
                             Button { setPoint(w.position.cl, name: w.name); map.setCenter(w.position.cl) } label: {
                                 HStack(spacing: 10) {
-                                    Image(systemName: w.kind.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accent)
+                                    Image(systemName: w.kind.symbol).font(AppFont.icon(12, .bold)).foregroundStyle(Theme.accent)
                                         .frame(width: 22, height: 22)
                                         .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.accent, lineWidth: 2))
                                     VStack(alignment: .leading, spacing: 0) {

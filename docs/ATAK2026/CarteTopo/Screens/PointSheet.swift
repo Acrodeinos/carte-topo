@@ -130,7 +130,7 @@ struct PointSheet: View {
             ActionTile(title: "ENREGISTRER", systemImage: "bookmark") { saveName = title; showSave = true }
             ShareLink(item: shareText) {
                 VStack(spacing: 2) {
-                    Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .semibold))
+                    Image(systemName: "square.and.arrow.up").font(AppFont.icon(16, .semibold))
                     Text("PARTAGER").font(AppFont.condensed(13)).tracking(0.8)
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
@@ -165,7 +165,7 @@ struct CapView: View {
                 Text("CAP AZIMUT").font(AppFont.condensed(18)).tracking(1)
                 Spacer()
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+                    Image(systemName: "xmark").font(AppFont.icon(16, .semibold))
                         .frame(width: 44, height: 44).background(Theme.control, in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -182,7 +182,7 @@ struct CapView: View {
                         .rotationEffect(.degrees(Double(i) * 5 - (location.heading ?? 0)))
                 }
                 Image(systemName: "location.north.fill")
-                    .font(.system(size: 110))
+                    .font(AppFont.icon(110))
                     .foregroundStyle(here == nil ? Theme.dim : Theme.accent)
                     .rotationEffect(.degrees(rel))
                     .animation(.easeOut(duration: 0.2), value: rel)

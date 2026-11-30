@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -9,23 +9,13 @@ type GlassSurfaceProps = PropsWithChildren<{
 }>;
 
 /**
- * Surface vitrée bleu clair inspirée des nuages, avec repli opaque lisible
- * et arrondis doux (20 px) sur Web, Android et iOS.
+ * Panneau flottant du white paper (`panel()`) : olive #181B14 à 94 %, bordure 1 `stroke`, rayon 12.
+ * Nom conservé pour compatibilité avec les écrans realstack existants.
  */
 export function GlassSurface({ children, style }: GlassSurfaceProps) {
   const theme = useTheme();
-
   return (
-    <View
-      style={[
-        styles.surface,
-        {
-          backgroundColor: theme.glass,
-          borderColor: theme.glassBorder,
-        },
-        Platform.OS === 'web' ? styles.webBlur : null,
-        style,
-      ]}>
+    <View style={[styles.surface, { backgroundColor: theme.panel, borderColor: theme.stroke }, style]}>
       {children}
     </View>
   );
@@ -37,9 +27,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Spacing.three,
     gap: Spacing.two,
-    boxShadow: '0px 10px 28px rgba(74, 159, 232, 0.12)',
-  },
-  webBlur: {
-    backdropFilter: 'blur(12px)',
   },
 });

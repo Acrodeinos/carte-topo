@@ -48,6 +48,12 @@ enum Theme {
     static var paper: Color { pick(0xF1EAD6, 0x000000) }
     static var gridBlue: Color { pick(0x1F4E7A, 0x8A1A12) }
     static var mask: Color { pick(0x0C0E0A, 0x000000, night ? 0.65 : 0.55) }
+    // Couleurs ponctuelles du white paper §2.1 (jusqu'ici en dur dans les écrans)
+    static var halo: Color { pick(0x1F1D1A, 0x000000, 0.35) }
+    static var franceMap: Color { pick(0xEDE5CF, 0x000000) }   // cadre de la carte de France (écran 1)
+    static var terrainBg: Color { pick(0x2B2A22, 0x000000) }   // fond sous le relief LiDAR (écran 5)
+    static var zoneOutline: Color { pick(0xB97E0D, 0xB3241A) } // contour des zones hors ligne
+    static var warn: Color { pick(0xD9774B, 0xFF4A3D) }        // ligne de vue masquée
 
     static var uiAccent: UIColor { uiPick(0xE4A72B, 0xFF2A1A) }
     static var uiBg: UIColor { uiPick(0x181B14, 0x000000) }
@@ -97,6 +103,11 @@ enum AppFont {
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         let name = weight == .medium || weight == .semibold ? "IBMPlexMono-Medium" : "IBMPlexMono-Regular"
         return has(name) ? .custom(name, size: size) : .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    /// Taille des pictogrammes SF Symbols (seul endroit autorisé pour `.system(size:)`, white paper §8).
+    static func icon(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
     }
 
     static func uiMono(_ size: CGFloat) -> UIFont {

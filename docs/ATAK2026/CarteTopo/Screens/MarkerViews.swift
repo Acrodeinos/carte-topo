@@ -147,7 +147,7 @@ struct MarkerList: View {
                     ForEach(items) { w in
                         Button { onSelect(w) } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: w.kind.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accent)
+                                Image(systemName: w.kind.symbol).font(AppFont.icon(12, .bold)).foregroundStyle(Theme.accent)
                                     .frame(width: 24, height: 24)
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.accent, lineWidth: 2))
                                 VStack(alignment: .leading, spacing: 1) {
