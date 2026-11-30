@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ack, deleteLocal, markerList, mergeServer, newId, putLocal, type MarkersState } from '../markers-store';
+import { deleteLocal, markerList, mergeServer, newId, putLocal, type MarkersState } from '../markers-store';
+import { confirm, knownVersions } from '../outbox';
 
 const EMPTY: MarkersState = { markers: {}, outbox: [] };
 const at = (s: number) => new Date(Date.UTC(2026, 10, 30, 10, 0, s));
@@ -32,18 +33,28 @@ describe('markers-store', () => {
     assert.deepEqual(s.outbox.map((o) => o.type), ['delete']);
   });
 
-  it('ack ignore une opération remplacée entre-temps', () => {
+  it('un accusé pour une opération remplacée la garde et la recale sur la version serveur', () => {
     const first = putLocal(EMPTY, base, at(1));
     const second = putLocal(first, base, at(2));
-    assert.equal(ack(second, first.outbox[0]).outbox.length, 1);
-    assert.equal(ack(second, second.outbox[0]).outbox.length, 0);
+    const server = { ...first.markers.a, deletedAt: null };
+    const kept = confirm(second, first.outbox[0], server);
+    assert.deepEqual(knownVersions(kept.outbox[0]), [server.updatedAt]);
+    assert.equal(confirm(second, second.outbox[0], server).outbox.length, 0);
+  });
+
+  it('une modification retient la version serveur d’origine', () => {
+    const server = { ...base, updatedAt: at(1).toISOString(), deletedAt: null };
+    const edited = putLocal(putLocal(mergeServer(EMPTY, [server]), base, at(2)), base, at(3));
+    assert.deepEqual(knownVersions(edited.outbox[0]), [server.updatedAt]);
+    assert.deepEqual(knownVersions(putLocal(EMPTY, base).outbox[0]), []);
+    assert.equal(knownVersions({ type: 'put', id: 'a', at: 'x' }), undefined);
   });
 
   it('fusion serveur : applique, supprime, et protège les modifications locales', () => {
     const local = putLocal(EMPTY, base, at(5));
     const server = { ...base, legend: 'serveur', updatedAt: at(9).toISOString(), deletedAt: null };
     assert.equal(mergeServer(local, [server]).markers.a.legend, 'Gué');
-    const synced = ack(local, local.outbox[0]);
+    const synced = { ...local, outbox: [] };
     assert.equal(mergeServer(synced, [server]).markers.a.legend, 'serveur');
     assert.deepEqual(mergeServer(synced, [{ ...server, deletedAt: at(9).toISOString() }]).markers, {});
   });

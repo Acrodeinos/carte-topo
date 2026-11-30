@@ -54,10 +54,13 @@ export const markers = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    /** Heure serveur de la dernière écriture : curseur de synchronisation (migration 0004). */
+    syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('markers_geom_idx').using('gist', table.geom),
     index('markers_updated_at_idx').on(table.updatedAt),
+    index('markers_synced_at_idx').on(table.syncedAt, table.id),
   ]
 )
 

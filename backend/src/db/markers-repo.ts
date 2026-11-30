@@ -1,4 +1,5 @@
-import { and, asc, gt, isNull, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { decideDelete, decidePut, nextVersion, type Decision } from '../lib/marker-conflicts.js'
 import { getDb } from './client.js'
 import { markers } from './schema.js'
 
@@ -12,82 +13,69 @@ export interface MarkerInput {
   longitude: number
   altitude?: number | null
   description?: string | null
-  /** Horodatage de la modification côté appareil (dernière écriture gagnante). */
+  /** Horodatage de la modification côté appareil (version du repère). */
   updatedAt: Date
 }
 
 export interface MarkersFilter {
   /** [ouest, sud, est, nord] en WGS 84 */
   bbox?: [number, number, number, number]
-  /** Synchronisation incrémentale : renvoie aussi les repères supprimés depuis cette date. */
+  /** Synchronisation incrémentale (heure serveur) : renvoie aussi les suppressions. */
   since?: Date
+  /** Départage les écritures de même heure entre deux pages. */
+  after?: string
   limit: number
 }
 
 const columns = {
-  id: markers.id,
-  legend: markers.legend,
-  kind: markers.kind,
-  latitude: markers.latitude,
-  longitude: markers.longitude,
-  altitude: markers.altitude,
-  description: markers.description,
-  updatedAt: markers.updatedAt,
-  deletedAt: markers.deletedAt,
+  id: markers.id, legend: markers.legend, kind: markers.kind,
+  latitude: markers.latitude, longitude: markers.longitude,
+  altitude: markers.altitude, description: markers.description,
+  updatedAt: markers.updatedAt, deletedAt: markers.deletedAt, syncedAt: markers.syncedAt,
 }
 
-/** Liste les repères (filtre emprise PostGIS + synchro incrémentale), tri par date de modification. */
-export async function listMarkers(filter: MarkersFilter) {
-  const conditions: SQL[] = []
-  if (filter.since) conditions.push(gt(markers.updatedAt, filter.since))
-  else conditions.push(isNull(markers.deletedAt))
-  if (filter.bbox) {
-    const [w, s, e, n] = filter.bbox
+/** Liste les repères (emprise PostGIS + curseur de synchro), dans l'ordre des écritures serveur. */
+export async function listMarkers({ bbox, since, after, limit }: MarkersFilter) {
+  const conditions: (SQL | undefined)[] = []
+  if (!since) conditions.push(isNull(markers.deletedAt))
+  else if (!after) conditions.push(gt(markers.syncedAt, since))
+  else conditions.push(or(gt(markers.syncedAt, since), and(eq(markers.syncedAt, since), gt(markers.id, after))))
+  if (bbox) {
+    const [w, s, e, n] = bbox
     conditions.push(sql`${markers.geom} && ST_MakeEnvelope(${w}, ${s}, ${e}, ${n}, 4326)`)
   }
-  return getDb()
-    .select(columns)
-    .from(markers)
-    .where(and(...conditions))
-    .orderBy(asc(markers.updatedAt))
-    .limit(filter.limit)
+  return getDb().select(columns).from(markers).where(and(...conditions))
+    .orderBy(asc(markers.syncedAt), asc(markers.id)).limit(limit)
 }
 
-/**
- * Crée ou met à jour un repère de façon idempotente (ON CONFLICT DO UPDATE).
- * Conflit : la version la plus récente gagne ; une écriture plus ancienne est ignorée.
- * Renvoie l'état serveur final (éventuellement la version serveur plus récente).
- */
-export async function upsertMarker(m: MarkerInput) {
-  const point = sql`ST_SetSRID(ST_MakePoint(${m.longitude}, ${m.latitude}), 4326)`
-  await getDb()
-    .insert(markers)
-    .values({ ...m, geom: point, deletedAt: null })
-    .onConflictDoUpdate({
-      target: markers.id,
-      set: {
-        legend: sql`excluded.legend`,
-        kind: sql`excluded.kind`,
-        latitude: sql`excluded.latitude`,
-        longitude: sql`excluded.longitude`,
-        altitude: sql`excluded.altitude`,
-        description: sql`excluded.description`,
-        geom: sql`excluded.geom`,
-        updatedAt: sql`excluded.updated_at`,
-        deletedAt: sql`NULL`,
-      },
-      setWhere: sql`excluded.updated_at > ${markers.updatedAt}`,
-    })
-  const [row] = await getDb().select(columns).from(markers).where(sql`${markers.id} = ${m.id}`).limit(1)
-  return row ?? null
+const point = (m: MarkerInput) => sql`ST_SetSRID(ST_MakePoint(${m.longitude}, ${m.latitude}), 4326)`
+
+/** Création ou modification transactionnelle : la ligne est verrouillée le temps de décider. */
+export async function upsertMarker(m: MarkerInput, known?: Date[]) {
+  return getDb().transaction(async (tx) => {
+    const [created] = await tx.insert(markers).values({ ...m, geom: point(m), syncedAt: new Date() })
+      .onConflictDoNothing().returning(columns)
+    if (created) return { status: 'apply' as Decision, item: created }
+    const [current] = await tx.select(columns).from(markers).where(eq(markers.id, m.id)).for('update')
+    if (!current) throw new Error('Repère introuvable après conflit d’insertion.')
+    const status = decidePut(current, m, known)
+    if (status !== 'apply') return { status, item: current }
+    const [item] = await tx.update(markers)
+      .set({ ...m, geom: point(m), updatedAt: nextVersion(current.updatedAt, m.updatedAt), deletedAt: null, syncedAt: new Date() })
+      .where(eq(markers.id, m.id)).returning(columns)
+    return { status, item: item! }
+  })
 }
 
-/** Suppression logique, idempotente ; ignorée si le repère a été modifié plus récemment ailleurs. */
-export async function deleteMarker(id: string, at: Date): Promise<boolean> {
-  const rows = await getDb()
-    .update(markers)
-    .set({ deletedAt: at, updatedAt: at })
-    .where(and(sql`${markers.id} = ${id}`, sql`${markers.updatedAt} < ${at}`))
-    .returning({ id: markers.id })
-  return rows.length > 0
+/** Suppression logique, idempotente, refusée si le repère a changé ailleurs entre-temps. */
+export async function deleteMarker(id: string, at: Date, known?: Date[]) {
+  return getDb().transaction(async (tx) => {
+    const [current] = await tx.select(columns).from(markers).where(eq(markers.id, id)).for('update')
+    const status = decideDelete(current, at, known)
+    if (status !== 'apply' || !current) return { status, item: current ?? null }
+    const version = nextVersion(current.updatedAt, at)
+    const [item] = await tx.update(markers).set({ deletedAt: version, updatedAt: version, syncedAt: new Date() })
+      .where(eq(markers.id, id)).returning(columns)
+    return { status, item: item ?? null }
+  })
 }

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { mono } from '@/constants/fonts';
@@ -6,23 +7,29 @@ import { useTheme } from '@/hooks/use-theme';
 import { useMarkers } from '@/state/markers-context';
 
 /**
- * Bandeau discret d'état de synchronisation (chapitre 05 : état `offline`), style pastille du white paper.
- * Invisible quand tout est à jour.
+ * Bandeau discret d'état de synchronisation : opérations en attente, conflits, refus.
+ * Toucher force l'envoi (ou ouvre l'arbitrage des conflits). Invisible quand tout est à jour.
  */
 export function SyncBadge() {
   const theme = useTheme();
-  const { status, pending, syncNow } = useMarkers();
-  if (status === 'idle' && pending === 0) return null;
+  const router = useRouter();
+  const { status, pending, conflicts, errors, syncNow } = useMarkers();
+  const conflict = conflicts.length;
+  if (status === 'idle' && pending === 0 && conflict === 0 && errors === 0) return null;
 
-  const offline = status === 'offline';
-  const text = offline
-    ? pending > 0 ? `HORS LIGNE · ${pending} EN ATTENTE D'ENVOI` : 'HORS LIGNE · REPÈRES GARDÉS SUR L’APPAREIL'
-    : 'SYNCHRONISATION DES REPÈRES…';
+  const waiting = `${pending} EN ATTENTE D'ENVOI`;
+  const text = conflict > 0 ? `${conflict} CONFLIT(S) · TOUCHER POUR CHOISIR`
+    : status === 'offline' ? (pending > 0 ? `HORS LIGNE · ${waiting}` : 'HORS LIGNE · REPÈRES GARDÉS SUR L’APPAREIL')
+      : status === 'syncing' ? 'SYNCHRONISATION DES REPÈRES…'
+        : errors > 0 ? `${errors} ENVOI(S) REFUSÉ(S) · TOUCHER POUR RÉESSAYER`
+          : `${waiting} · TOUCHER POUR ENVOYER`;
+  const color = conflict > 0 || errors > 0 ? theme.danger : theme.accent;
   return (
-    <Pressable onPress={syncNow} accessibilityRole="button" accessibilityHint="Réessayer la synchronisation"
+    <Pressable onPress={conflict > 0 ? () => router.navigate('/settings') : syncNow} accessibilityRole="button"
+      accessibilityHint={conflict > 0 ? 'Ouvrir les réglages pour résoudre les conflits' : 'Synchroniser maintenant'}
       style={[styles.badge, { backgroundColor: theme.panel, borderColor: theme.stroke }]}>
-      {!offline && <ActivityIndicator size="small" color={theme.accent} style={styles.spinner} />}
-      <Text style={[mono(10.5), { color: theme.accent }]}>{text}</Text>
+      {status === 'syncing' && <ActivityIndicator size="small" color={theme.accent} style={styles.spinner} />}
+      <Text style={[mono(10.5), { color }]}>{text}</Text>
     </Pressable>
   );
 }

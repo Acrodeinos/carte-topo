@@ -1,7 +1,7 @@
 /**
  * Logique pure (sans React ni réseau) des repères et de la file hors ligne.
  * Toute action locale est appliquée immédiatement puis mise en file (outbox) ;
- * la file est rejouée à la reconnexion, de façon idempotente (PUT par id, DELETE logique).
+ * le cycle de vie des opérations (envoi, conflit, reprise) est dans `outbox.ts`.
  */
 export type MarkerKind = 'point' | 'rdv' | 'obs' | 'danger';
 
@@ -14,11 +14,31 @@ export interface Marker {
   /** Mètres. */
   altitude?: number;
   description?: string;
-  /** ISO 8601 — sert d'arbitre « dernière écriture gagnante » côté serveur. */
+  /** ISO 8601 — version du repère. */
   updatedAt: string;
 }
 
-export interface OutboxOp { type: 'put' | 'delete'; id: string; at: string }
+/** Le serveur renvoie `null` pour les champs absents. */
+export interface ServerMarker extends Omit<Marker, 'altitude' | 'description'> {
+  altitude?: number | null;
+  description?: string | null;
+  deletedAt: string | null;
+}
+
+export interface OutboxOp {
+  type: 'put' | 'delete';
+  id: string;
+  at: string;
+  /** Version serveur modifiée (null : nouveau repère ; absent : file d'une ancienne version). */
+  base?: string | null;
+  /** Versions envoyées dont l'accusé de réception n'est pas arrivé. */
+  sent?: string[];
+  /** Absent : en attente d'envoi. */
+  status?: 'conflict' | 'error';
+  message?: string;
+  /** Version serveur en cas de conflit (null : inconnue du serveur). */
+  server?: ServerMarker | null;
+}
 
 export interface MarkersState {
   markers: Record<string, Marker>;
@@ -38,34 +58,26 @@ export function newId(): string {
   });
 }
 
-/** Une seule opération en attente par repère : la plus récente remplace les précédentes. */
-function enqueue(outbox: OutboxOp[], op: OutboxOp): OutboxOp[] {
-  return [...outbox.filter((o) => o.id !== op.id), op];
+/** Une seule opération par repère : la plus récente remplace, en gardant son origine et un conflit ouvert. */
+function enqueue(state: MarkersState, type: OutboxOp['type'], id: string, at: string): OutboxOp[] {
+  const prev = state.outbox.find((o) => o.id === id);
+  const base = prev ? prev.base : (state.markers[id]?.updatedAt ?? null);
+  const op: OutboxOp = { type, id, at, base, sent: prev?.sent };
+  if (prev?.status === 'conflict') Object.assign(op, { status: prev.status, server: prev.server });
+  return [...state.outbox.filter((o) => o.id !== id), op];
 }
 
 export function putLocal(state: MarkersState, m: Omit<Marker, 'updatedAt'>, now = new Date()): MarkersState {
   const marker: Marker = { ...m, legend: m.legend.trim().slice(0, 120) || 'Repère', updatedAt: now.toISOString() };
   return {
     markers: { ...state.markers, [marker.id]: marker },
-    outbox: enqueue(state.outbox, { type: 'put', id: marker.id, at: marker.updatedAt }),
+    outbox: enqueue(state, 'put', marker.id, marker.updatedAt),
   };
 }
 
 export function deleteLocal(state: MarkersState, id: string, now = new Date()): MarkersState {
   const { [id]: _removed, ...rest } = state.markers;
-  return { markers: rest, outbox: enqueue(state.outbox, { type: 'delete', id, at: now.toISOString() }) };
-}
-
-/** Retire de la file une opération confirmée par le serveur (si elle n'a pas été remplacée entre-temps). */
-export function ack(state: MarkersState, op: OutboxOp): MarkersState {
-  return { ...state, outbox: state.outbox.filter((o) => !(o.id === op.id && o.at === op.at)) };
-}
-
-/** Le serveur renvoie `null` pour les champs absents. */
-export interface ServerMarker extends Omit<Marker, 'altitude' | 'description'> {
-  altitude?: number | null;
-  description?: string | null;
-  deletedAt: string | null;
+  return { markers: rest, outbox: enqueue(state, 'delete', id, now.toISOString()) };
 }
 
 export function fromServer({ id, legend, kind, latitude, longitude, altitude, description, updatedAt }: ServerMarker): Marker {
@@ -77,18 +89,21 @@ export function fromServer({ id, legend, kind, latitude, longitude, altitude, de
 }
 
 /**
- * Fusionne les changements serveur. Un repère avec une opération locale en attente
- * n'est pas écrasé (la file la renverra ; le serveur arbitrera par date).
+ * Fusionne les changements serveur. Un repère avec une opération locale n'est jamais écrasé ;
+ * un conflit ouvert reçoit la version serveur la plus fraîche.
  */
 export function mergeServer(state: MarkersState, items: ServerMarker[]): MarkersState {
-  const pending = new Set(state.outbox.map((o) => o.id));
+  const pending = new Map(state.outbox.map((o) => [o.id, o]));
   const markers = { ...state.markers };
+  let outbox = state.outbox;
   for (const it of items) {
-    if (pending.has(it.id)) continue;
-    if (it.deletedAt) delete markers[it.id];
+    const op = pending.get(it.id);
+    if (op) {
+      if (op.status === 'conflict') outbox = outbox.map((o) => (o.id === it.id ? { ...o, server: it } : o));
+    } else if (it.deletedAt) delete markers[it.id];
     else markers[it.id] = fromServer(it);
   }
-  return { ...state, markers };
+  return { markers, outbox };
 }
 
 /** Liste triée du plus récent au plus ancien. */

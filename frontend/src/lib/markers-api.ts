@@ -1,27 +1,29 @@
 import { requestJson } from './api';
-import type { Marker, ServerMarker } from '@/state/markers-store';
+import type { ServerMarker } from '@/state/markers-store';
+import type { MarkersApi, Page } from '@/state/sync-engine';
 
 /** Client HTTP des repères (backend Hono : /api/markers). */
+const path = (id: string) => `/api/markers/${encodeURIComponent(id)}`;
 
-export function fetchMarkersSince(since: string | null, signal?: AbortSignal) {
-  const q = new URLSearchParams({ limit: '1000' });
-  if (since) q.set('since', since);
-  return requestJson<{ items: ServerMarker[]; serverTime: string }>(`/api/markers?${q.toString()}`, { signal });
-}
-
-export function putMarker(m: Marker, signal?: AbortSignal) {
-  const { id: _id, ...body } = m;
-  return requestJson<{ item: ServerMarker }>(`/api/markers/${encodeURIComponent(m.id)}`, {
-    method: 'PUT',
-    signal,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-export function removeMarker(id: string, at: string, signal?: AbortSignal) {
-  return requestJson<{ id: string; deleted: boolean }>(
-    `/api/markers/${encodeURIComponent(id)}?at=${encodeURIComponent(at)}`,
-    { method: 'DELETE', signal }
-  );
-}
+export const markersApi: MarkersApi = {
+  async put({ id, ...marker }, known) {
+    const res = await requestJson<{ item: ServerMarker }>(path(id), {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...marker, known }),
+    });
+    return res.item;
+  },
+  async remove(id, at, known) {
+    const q = new URLSearchParams({ at });
+    if (known) q.set('known', known.join(','));
+    const res = await requestJson<{ item: ServerMarker | null }>(`${path(id)}?${q.toString()}`, { method: 'DELETE' });
+    return res.item;
+  },
+  fetch({ since, after }) {
+    const q = new URLSearchParams({ limit: '1000' });
+    if (since) q.set('since', since);
+    if (after) q.set('after', after);
+    return requestJson<Page>(`/api/markers?${q.toString()}`);
+  },
+};

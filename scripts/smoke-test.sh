@@ -28,6 +28,9 @@ expect 200 'Gué' -X PUT "${json[@]}" -d "$(put 'Gué' 2026-01-02T10:00:00.000Z)
 expect 200 "$ID" "$API/api/markers?bbox=7.3,48.0,7.4,48.1"
 expect 200 '"deleted":true' -X DELETE "$API/api/markers/$ID?at=2026-01-03T10:00:00.000Z"
 expect 200 '"deletedAt":"2026-01-03' "$API/api/markers?since=2026-01-01T00:00:00.000Z"
+# Écriture d'un appareil qui n'a pas vu la suppression : conflit, rien n'est écrasé
+stale="$(put 'Autre' 2026-01-04T10:00:00.000Z)"
+expect 409 '"CONFLICT"' -X PUT "${json[@]}" -d "${stale%\}},\"known\":[]}" "$API/api/markers/$ID"
 expect 202 '"status":"accepted"' -X POST "${json[@]}" -d '{"externalId":"42"}' "$API/api/harvest/example"
 
 docker compose exec -T harvester node -e \

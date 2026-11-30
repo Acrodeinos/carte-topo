@@ -1,94 +1,67 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
-import { fetchMarkersSince, putMarker, removeMarker } from '@/lib/markers-api';
 import type { TransferPoint } from '@/lib/geo/transfer-types';
-import { readJson, StorageKeys, writeJson } from '@/lib/storage';
+import { StorageKeys, writeJson } from '@/lib/storage';
 import { applyImport } from './import-plan';
-import { ack, deleteLocal, markerList, mergeServer, putLocal, type Marker, type MarkersState } from './markers-store';
+import { deleteLocal, markerList, putLocal, type Marker, type MarkersState, type OutboxOp } from './markers-store';
+import { resolveConflict, retryErrors, syncStateOf, type SyncState } from './outbox';
+import { useSync, type SyncStatus } from './use-sync';
 
-export type SyncStatus = 'idle' | 'syncing' | 'offline';
+export type { SyncStatus };
 
 interface MarkersValue {
   markers: Marker[];
   pending: number;
+  /** Opérations en conflit avec le serveur, à arbitrer. */
+  conflicts: { op: OutboxOp; local?: Marker }[];
+  /** Envois refusés par le serveur (réessayés par `syncNow`). */
+  errors: number;
   status: SyncStatus;
+  stateOf: (id: string) => SyncState;
   save: (m: Omit<Marker, 'updatedAt'>) => void;
   remove: (id: string) => void;
+  resolve: (id: string, choice: 'local' | 'server') => void;
   syncNow: () => void;
   importPoints: (points: TransferPoint[]) => { added: number; updated: number; kept: number };
 }
 
 const MarkersContext = createContext<MarkersValue | null>(null);
 const EMPTY: MarkersState = { markers: {}, outbox: [] };
-const MAX_OPS_PER_SYNC = 50; // boucle bornée
 
-/** Repères : affichage immédiat (local-first), file hors ligne rejouée, synchro serveur périodique. */
+/** Repères local-first : affichage immédiat, journal d'opérations rejoué, conflits explicites. */
 export function MarkersProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<MarkersState>(EMPTY);
-  const [status, setStatus] = useState<SyncStatus>('idle');
   const ref = useRef(state);
-  const busy = useRef(false);
-  const loaded = useRef(false);
-  const again = useRef<() => void>(() => undefined);
+  const persist = useRef(false);
 
+  // Repères et file sont écrits ensemble, dans une seule clé : jamais l'un sans l'autre
   const commit = useCallback((next: MarkersState) => {
     ref.current = next;
     setState(next);
-    void writeJson(StorageKeys.markers, next);
+    if (persist.current) void writeJson(StorageKeys.markers, next);
   }, []);
+  const commitLoaded = useCallback((next: MarkersState) => { persist.current = true; commit(next); }, [commit]);
+  const { status, sync } = useSync(ref, commitLoaded, commit);
 
-  const sync = useCallback(async () => {
-    if (busy.current || !loaded.current) return;
-    busy.current = true;
-    setStatus('syncing');
-    let ok = false;
-    try {
-      for (const op of ref.current.outbox.slice(0, MAX_OPS_PER_SYNC)) {
-        const m = ref.current.markers[op.id];
-        if (op.type === 'put' && m) await putMarker(m);
-        else if (op.type === 'delete') await removeMarker(op.id, op.at);
-        commit(ack(ref.current, op));
-      }
-      const since = await readJson<string | null>(StorageKeys.lastSync, null);
-      const res = await fetchMarkersSince(since);
-      commit(mergeServer(ref.current, res.items));
-      await writeJson(StorageKeys.lastSync, res.serverTime);
-      setStatus('idle');
-      ok = true;
-    } catch {
-      setStatus('offline'); // données locales conservées, nouvel essai plus tard
-    } finally {
-      busy.current = false;
-      // Actions faites pendant la synchro : on les envoie tout de suite (pas d'attente de 30 s)
-      if (ok && ref.current.outbox.length > 0) setTimeout(() => again.current(), 300);
-    }
-  }, [commit]);
-
-  useEffect(() => { again.current = () => void sync(); }, [sync]);
-
-  useEffect(() => {
-    readJson<MarkersState>(StorageKeys.markers, EMPTY).then((saved) => {
-      loaded.current = true;
-      commit({ markers: saved.markers ?? {}, outbox: saved.outbox ?? [] });
-      void sync();
-    });
-    const timer = setInterval(() => void sync(), 30_000);
-    return () => clearInterval(timer);
-  }, [commit, sync]);
-
-  const save = useCallback((m: Omit<Marker, 'updatedAt'>) => { commit(putLocal(ref.current, m)); void sync(); }, [commit, sync]);
-  const remove = useCallback((id: string) => { commit(deleteLocal(ref.current, id)); void sync(); }, [commit, sync]);
-
+  const apply = useCallback((next: MarkersState) => { commit(next); void sync(); }, [commit, sync]);
+  const save = useCallback((m: Omit<Marker, 'updatedAt'>) => apply(putLocal(ref.current, m)), [apply]);
+  const remove = useCallback((id: string) => apply(deleteLocal(ref.current, id)), [apply]);
+  const resolve = useCallback((id: string, choice: 'local' | 'server') => apply(resolveConflict(ref.current, id, choice)), [apply]);
+  const syncNow = useCallback(() => apply(retryErrors(ref.current)), [apply]);
   const importPoints = useCallback((points: TransferPoint[]) => {
     const { state: next, ...counts } = applyImport(ref.current, points);
-    commit(next);
-    void sync();
+    apply(next);
     return counts;
-  }, [commit, sync]);
+  }, [apply]);
 
   const value = useMemo<MarkersValue>(() => ({
-    markers: markerList(state), pending: state.outbox.length, status, save, remove, importPoints, syncNow: () => void sync(),
-  }), [state, status, save, remove, importPoints, sync]);
+    markers: markerList(state),
+    pending: state.outbox.filter((o) => !o.status).length,
+    conflicts: state.outbox.filter((o) => o.status === 'conflict').map((op) => ({ op, local: state.markers[op.id] })),
+    errors: state.outbox.filter((o) => o.status === 'error').length,
+    stateOf: (id) => syncStateOf(state, id),
+    status, save, remove, resolve, syncNow, importPoints,
+  }), [state, status, save, remove, resolve, syncNow, importPoints]);
 
   return <MarkersContext.Provider value={value}>{children}</MarkersContext.Provider>;
 }

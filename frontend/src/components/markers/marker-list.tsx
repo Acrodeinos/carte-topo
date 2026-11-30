@@ -6,7 +6,11 @@ import { body, condensed, mono } from '@/constants/fonts';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCoord, type CoordFormat } from '@/lib/geo/format';
+import { useMarkers } from '@/state/markers-context';
 import { KIND_LABELS, type Marker } from '@/state/markers-store';
+import type { SyncState } from '@/state/outbox';
+
+const STATE_TAGS: Record<SyncState, string> = { synced: '', pending: 'EN ATTENTE · ', conflict: 'CONFLIT · ', error: 'REFUSÉ · ' };
 
 interface Props { markers: Marker[]; format: CoordFormat; onOpen: (m: Marker) => void }
 
@@ -16,6 +20,7 @@ interface Props { markers: Marker[]; format: CoordFormat; onOpen: (m: Marker) =>
  */
 export function MarkerList({ markers, format, onOpen }: Props) {
   const theme = useTheme();
+  const { stateOf } = useMarkers();
   const [q, setQ] = useState('');
   const items = useMemo(() => {
     const f = q.trim().toLowerCase();
@@ -47,7 +52,7 @@ export function MarkerList({ markers, format, onOpen }: Props) {
             <View style={styles.grow}>
               <Text numberOfLines={2} style={[body(15, 'semibold'), { color: theme.text }]}>{m.legend}</Text>
               <Text numberOfLines={1} style={[mono(10.5), { color: theme.muted }]}>
-                {KIND_LABELS[m.kind].toUpperCase()} · {formatCoord(m, format)}
+                {STATE_TAGS[stateOf(m.id)]}{KIND_LABELS[m.kind].toUpperCase()} · {formatCoord(m, format)}
               </Text>
             </View>
             <Text style={[body(20), { color: theme.muted }]}>›</Text>

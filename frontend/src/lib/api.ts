@@ -30,7 +30,8 @@ export class ClientApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    message: string
+    message: string,
+    readonly details?: unknown
   ) {
     super(message);
     this.name = 'ClientApiError';
@@ -51,13 +52,14 @@ export async function requestJson<T>(path: string, init: RequestInit = {}, timeo
       headers: { accept: 'application/json', ...init.headers },
     });
     const body = (await response.json().catch(() => null)) as
-      | { error?: { code?: string; message?: string } }
+      | { error?: { code?: string; message?: string; details?: unknown } }
       | null;
     if (!response.ok) {
       throw new ClientApiError(
         response.status,
         body?.error?.code ?? 'HTTP_ERROR',
-        body?.error?.message ?? `Erreur serveur (${response.status}).`
+        body?.error?.message ?? `Erreur serveur (${response.status}).`,
+        body?.error?.details
       );
     }
     return body as T;
